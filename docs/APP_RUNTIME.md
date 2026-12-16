@@ -159,3 +159,7 @@ und andere bestehende fOS-Funktionen verwenden ihren bisherigen Code.
 
 
 Weiterführend: [fScript-Handbuch](FSCRIPT_FOSC_VM_HANDBUCH_DE.md).
+
+### Photos and device/image APIs
+
+Photos 1.0.0 adds a shared photo library and slideshow, with a Waveshare-only native CSI camera mode. See [Photos, permissions, API reference and validation](PHOTOS.md). Firmware rebuild required.

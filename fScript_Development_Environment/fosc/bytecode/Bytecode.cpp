@@ -93,6 +93,14 @@ const char * uiMethodName(UiMethod method)
     case UiMethod::SetRange: return "set_range";
     case UiMethod::LoadDirFiltered: return "load_dir_filtered";
     case UiMethod::LoadPairs: return "load_pairs";
+    case UiMethod::SetNumbers: return "set_numbers";
+    case UiMethod::SetDate: return "set_date";
+    case UiMethod::LoadPhoto: return "load_photo";
+    case UiMethod::CameraOpen: return "camera_open";
+    case UiMethod::CameraPreview: return "camera_preview";
+    case UiMethod::CameraSave: return "camera_save";
+    case UiMethod::CameraClose: return "camera_close";
+    case UiMethod::SetToday: return "set_today";
   }
   return "unknown";
 }
@@ -150,6 +158,14 @@ bool parseUiMethod(const std::string& name, UiMethod * method)
   else if (value == "set_range") *method = UiMethod::SetRange;
   else if (value == "load_dir_filtered") *method = UiMethod::LoadDirFiltered;
   else if (value == "load_pairs") *method = UiMethod::LoadPairs;
+  else if (value == "set_numbers") *method = UiMethod::SetNumbers;
+  else if (value == "set_date") *method = UiMethod::SetDate;
+  else if (value == "load_photo") *method = UiMethod::LoadPhoto;
+  else if (value == "camera_open") *method = UiMethod::CameraOpen;
+  else if (value == "camera_preview") *method = UiMethod::CameraPreview;
+  else if (value == "camera_save") *method = UiMethod::CameraSave;
+  else if (value == "camera_close") *method = UiMethod::CameraClose;
+  else if (value == "set_today") *method = UiMethod::SetToday;
   else return false;
   return true;
 }
@@ -210,6 +226,17 @@ const char * nativeFunctionName(NativeFunction function)
     case NativeFunction::AudioDuration: return "audio_duration";
     case NativeFunction::AudioSeek: return "audio_seek";
     case NativeFunction::FilePairValue: return "file_pair_value";
+    case NativeFunction::TimeHms: return "time_hms";
+    case NativeFunction::TimeYear: return "time_year";
+    case NativeFunction::TimeMonth: return "time_month";
+    case NativeFunction::TimeDay: return "time_day";
+    case NativeFunction::TimeMillis: return "time_millis";
+    case NativeFunction::TimeElapsed: return "time_elapsed";
+    case NativeFunction::DeviceModel: return "device_model";
+    case NativeFunction::FileCount: return "file_count";
+    case NativeFunction::FileAt: return "file_at";
+    case NativeFunction::FileMkdir: return "file_mkdir";
+    case NativeFunction::TimeFormatHms: return "time_format_hms";
     case NativeFunction::WifiStatus: return "wifi_status";
     case NativeFunction::SystemRestart: return "system.restart";
     case NativeFunction::TimerStart: return "timer.start";
@@ -256,6 +283,17 @@ bool parseNativeFunction(
   else if (value == "audio_duration") { *function = NativeFunction::AudioDuration; *arity = 0; }
   else if (value == "audio_seek") { *function = NativeFunction::AudioSeek; *arity = 1; }
   else if (value == "file_pair_value") { *function = NativeFunction::FilePairValue; *arity = 3; }
+  else if (value == "time_hms") { *function = NativeFunction::TimeHms; *arity = 0; }
+  else if (value == "time_year") { *function = NativeFunction::TimeYear; *arity = 0; }
+  else if (value == "time_month") { *function = NativeFunction::TimeMonth; *arity = 0; }
+  else if (value == "time_day") { *function = NativeFunction::TimeDay; *arity = 0; }
+  else if (value == "time_millis") { *function = NativeFunction::TimeMillis; *arity = 0; }
+  else if (value == "time_elapsed") { *function = NativeFunction::TimeElapsed; *arity = 1; }
+  else if (value == "device_model") { *function = NativeFunction::DeviceModel; *arity = 0; }
+  else if (value == "file_count") { *function = NativeFunction::FileCount; *arity = 2; }
+  else if (value == "file_at") { *function = NativeFunction::FileAt; *arity = 3; }
+  else if (value == "file_mkdir") { *function = NativeFunction::FileMkdir; *arity = 1; }
+  else if (value == "time_format_hms") { *function = NativeFunction::TimeFormatHms; *arity = 1; }
   else if (value == "wifi_status") { *function = NativeFunction::WifiStatus; *arity = 0; }
   else if (value == "system.restart") { *function = NativeFunction::SystemRestart; *arity = 0; }
   else if (value == "timer.start") { *function = NativeFunction::TimerStart; *arity = 1; }

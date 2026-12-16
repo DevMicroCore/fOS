@@ -39,7 +39,14 @@ enum class FAppNativeFunction : uint8_t {
   AudioPosition = 32,
   AudioDuration = 33,
   AudioSeek = 34,
-  FilePairValue = 35
+  FilePairValue = 35,
+  TimeHms = 36,
+  TimeYear = 37,
+  TimeMonth = 38,
+  TimeDay = 39,
+  TimeMillis = 40,
+  TimeElapsed = 41,
+  TimeFormatHms = 42, DeviceModel = 43, FileCount = 44, FileAt = 45, FileMkdir = 46
 };
 
 struct FAppEventContext {

@@ -396,6 +396,20 @@ void testManifest()
   require(fappHasPermission(manifest.permissions(), FAppPermission::StorageRead), "read permission missing");
   require(fappHasPermission(manifest.permissions(), FAppPermission::SystemRestart), "restart permission missing");
 
+  require(std::string(manifest.content()) == "content.txt", "default text filename differs");
+  const std::string book = R"({"id":"book","name":"Book","version":"1.0.0","type":"text","content":"book.txt"})";
+  filesystem.addFile("/apps/book/app.json", std::vector<std::uint8_t>(book.begin(), book.end()));
+  require(manifest.load(filesystem, "/apps/book/app.json") == FAppManifestStatus::Ready &&
+          std::string(manifest.content()) == "book.txt", "text-only manifest content filename differs");
+  const std::string badBook = R"({"id":"book","name":"Book","version":"1.0.0","content":"../book.txt"})";
+  filesystem.addFile("/apps/badbook/app.json", std::vector<std::uint8_t>(badBook.begin(), badBook.end()));
+  require(manifest.load(filesystem, "/apps/badbook/app.json") == FAppManifestStatus::InvalidValue,
+          "unsafe content filename must be rejected");
+  const std::string legacy = "name=Old App";
+  filesystem.addFile("/apps/old/app.cfg", std::vector<std::uint8_t>(legacy.begin(), legacy.end()));
+  require(manifest.load(filesystem, "/apps/old/app.json") == FAppManifestStatus::NotFound,
+          "legacy config must not substitute for a manifest");
+
   const std::string invalid = "{\"id\":\"x\",\"name\":\"X\",\"version\":\"1.0.0\",\"layout\":\"../bad.ui\"}";
   filesystem.addFile("/apps/bad/app.json", std::vector<std::uint8_t>(invalid.begin(), invalid.end()));
   require(manifest.load(filesystem, "/apps/bad/app.json") == FAppManifestStatus::InvalidValue,

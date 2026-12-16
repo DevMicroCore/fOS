@@ -527,11 +527,19 @@ class AnalyzerImpl {
           "FS515",
           "UI method '" + member.member + "' is not supported by " + object->type + ".");
       }
+      if (method >= fapp::UiMethod::LoadPhoto && method <= fapp::UiMethod::CameraClose) {
+        const bool path = method == fapp::UiMethod::LoadPhoto || method == fapp::UiMethod::CameraSave;
+        if (call.arguments.size() != (path ? 1u : 0u)) error(call.location, "FS516", "Invalid photo/camera argument count.");
+        else if (path && !isDynamic(argumentTypes[0]) && argumentTypes[0] != ValueType::String) error(call.location, "FS520", "Expected a path string.");
+        return method == fapp::UiMethod::CameraPreview ? ValueType::Integer : ValueType::Boolean;
+      }
       const bool fileMethod =
         method == fapp::UiMethod::LoadFile || method == fapp::UiMethod::SaveFile;
       const bool directoryMethod = method == fapp::UiMethod::LoadDir || method == fapp::UiMethod::LoadDirFiltered || method == fapp::UiMethod::LoadPairs;
-      const bool rangeMethod = method == fapp::UiMethod::SetRange;
-      std::size_t expectedArguments = method == fapp::UiMethod::LoadDirFiltered ? 3 : (directoryMethod || rangeMethod) ? 2 : fileMethod ? 1 : 0;
+      const bool rangeMethod = method == fapp::UiMethod::SetRange || method == fapp::UiMethod::SetNumbers;
+      const bool dateMethod = method == fapp::UiMethod::SetDate || method == fapp::UiMethod::SetToday;
+      std::size_t expectedArguments = (method == fapp::UiMethod::LoadDirFiltered || method == fapp::UiMethod::SetToday) ? 3 :
+        (directoryMethod || rangeMethod || method == fapp::UiMethod::SetDate) ? 2 : fileMethod ? 1 : 0;
       if (object->type == "canvas") {
         if (method == fapp::UiMethod::Clear) expectedArguments = 1;
         else if (method == fapp::UiMethod::Pixel) expectedArguments = 3;
@@ -552,7 +560,7 @@ class AnalyzerImpl {
             error(call.arguments[index]->location, "FS520", "Directory paths must be strings.");
         }
       }
-      if (rangeMethod) {
+      if (rangeMethod || dateMethod) {
         for (auto type : argumentTypes) if (!isDynamic(type) && type != ValueType::Integer) error(call.location, "FS520", "Slider range needs integers.");
       }
       if (object->type == "canvas") {
@@ -598,8 +606,10 @@ class AnalyzerImpl {
     if (function == fapp::NativeFunction::HttpText ||
         function == fapp::NativeFunction::TimerStart ||
         function == fapp::NativeFunction::AudioSetVolume ||
-        function == fapp::NativeFunction::AudioSeek) return ValueType::Integer;
-    if (function == fapp::NativeFunction::FilePairValue) return index == 2 ? ValueType::Integer : ValueType::String;
+        function == fapp::NativeFunction::AudioSeek ||
+        function == fapp::NativeFunction::TimeElapsed ||
+        function == fapp::NativeFunction::TimeFormatHms) return ValueType::Integer;
+    if (function == fapp::NativeFunction::FileAt || function == fapp::NativeFunction::FilePairValue) return index == 2 ? ValueType::Integer : ValueType::String;
     if (function == fapp::NativeFunction::Text) return ValueType::Any;
     if (function == fapp::NativeFunction::Round) return ValueType::Float;
     if (function == fapp::NativeFunction::StringSlice) {
@@ -613,6 +623,7 @@ class AnalyzerImpl {
   {
     switch (function) {
       case fapp::NativeFunction::HttpGet:
+      case fapp::NativeFunction::FileMkdir:
       case fapp::NativeFunction::FileWrite:
       case fapp::NativeFunction::AudioPlay:
       case fapp::NativeFunction::AudioStream:
@@ -623,6 +634,12 @@ class AnalyzerImpl {
       case fapp::NativeFunction::WifiStatus:
       case fapp::NativeFunction::TimerStart:
         return ValueType::Boolean;
+      case fapp::NativeFunction::FileCount:
+      case fapp::NativeFunction::TimeYear:
+      case fapp::NativeFunction::TimeMonth:
+      case fapp::NativeFunction::TimeDay:
+      case fapp::NativeFunction::TimeMillis:
+      case fapp::NativeFunction::TimeElapsed:
       case fapp::NativeFunction::AudioVolume:
       case fapp::NativeFunction::AudioPosition:
       case fapp::NativeFunction::AudioDuration:
@@ -721,8 +738,11 @@ class AnalyzerImpl {
 
   static bool supportsMethod(const std::string& objectType, fapp::UiMethod method)
   {
+    if (method >= fapp::UiMethod::LoadPhoto && method <= fapp::UiMethod::CameraClose) return objectType == "canvas";
     if (method == fapp::UiMethod::LoadDir || method == fapp::UiMethod::LoadDirFiltered || method == fapp::UiMethod::LoadPairs) return objectType == "roller";
     if (method == fapp::UiMethod::SetRange) return objectType == "slider";
+    if (method == fapp::UiMethod::SetNumbers) return objectType == "roller";
+    if (method == fapp::UiMethod::SetDate || method == fapp::UiMethod::SetToday) return objectType == "calendar";
     if (method == fapp::UiMethod::Clear) return objectType == "textarea" || objectType == "canvas";
     if (method == fapp::UiMethod::Pixel || method == fapp::UiMethod::Line ||
         method == fapp::UiMethod::Rect || method == fapp::UiMethod::Circle ||

@@ -25,6 +25,15 @@ RTC_NOINIT_ATTR volatile FosRtcAnchor fosRtcRetainedAnchor;
 static portMUX_TYPE anchorMux = portMUX_INITIALIZER_UNLOCKED;
 static FosRtcAnchor pendingAnchor;
 static std::atomic<bool> syncPending{false};
+// Keep RTC RAM current even when SNTP callbacks are unavailable (e.g. a
+// restored SDK calendar). NVS is written only on first valid time, after an
+// explicit SNTP sync, and at most once per six hours thereafter.
+static constexpr uint32_t kRamCheckpointMs = 60UL * 1000UL;
+static constexpr uint32_t kNvsCheckpointMs = 6UL * 60UL * 60UL * 1000UL;
+static uint32_t lastRamCheckpointMs = 0;
+static uint32_t lastNvsCheckpointMs = 0;
+static bool nvsAnchorAvailable = false;
+
 
 static FosRtcAnchor readRetained() {
   FosRtcAnchor a;
@@ -81,6 +90,8 @@ static void onNtpSynchronized(struct timeval *value) {
 }
 void fos_rtc_begin() {
   syncPending.store(false);
+  lastRamCheckpointMs = millis();
+  lastNvsCheckpointMs = millis();
   const bool vbatReady = fos_vbat_apply_power(false);
   esp_chip_info_t chip{}; esp_chip_info(&chip);
   Serial.printf("[RTC] VBAT AUTO=%s mode=%u chip-rev=%u; charger=OFF; PMU sleep patch=enabled.\n",
@@ -103,26 +114,38 @@ void fos_rtc_begin() {
   FosRtcAnchor a = readRetained();
   FosRtcAnchor backup{};
   const bool backupValid = loadBackup(&backup);
+  nvsAnchorAvailable = backupValid;
   Serial.printf("[RTC] Anchors: RAM=%s NVS=%s saved-counter=%llu.\n",
       fos_rtc_anchor_valid(a) ? "valid" : "invalid", backupValid ? "valid" : "invalid",
       (unsigned long long)(backupValid ? backup.ticks : 0));
-  bool counterLost = fos_rtc_anchor_valid(a) && (ticks < a.ticks || source != a.source);
+  const bool ramValid = fos_rtc_anchor_valid(a);
+  bool counterLost = ramValid && (ticks < a.ticks || source != a.source);
   int64_t restoredUs = 0;
   bool restored = false;
   const char *origin = "RTC memory";
-  if (canRetain) {
-    if (fos_rtc_anchor_valid(a)) {
+  // Power-on and brownout resets normally reset the RTC. In the special case
+  // where battery-backed RTC RAM *and* its raw counter survived, recover from
+  // that retained witness, never from NVS alone. The latter is only a past
+  // timestamp and cannot measure how long the power was absent.
+  const bool coldReset = reset == ESP_RST_POWERON || reset == ESP_RST_BROWNOUT;
+  const bool coldRtcWitness = coldReset && ramValid &&
+      fos_rtc_restore_anchor(a, ticks, source, &restoredUs);
+  if (canRetain || coldRtcWitness) {
+    if (ramValid) {
       restored = fos_rtc_restore_anchor(a, ticks, source, &restoredUs);
-      // A newer RAM record can prove that the counter reset, even when the
-      // restarted counter has already overtaken an older NVS record. Never
-      // bypass that evidence by trying the older backup.
+      if (coldRtcWitness) origin = "battery-retained RTC RAM + running counter";
+      // A newer RAM record detects counter resets even when an old NVS
+      // record might pass a simple counter >= test.
       if (!restored) counterLost = true;
-    } else if (backupValid) {
+    } else if (canRetain && backupValid) {
       a = backup;
       origin = "NVS anchor + live RTC counter";
       restored = fos_rtc_restore_anchor(a, ticks, source, &restoredUs);
       counterLost = !restored;
     }
+  }
+  if (coldReset && !coldRtcWitness) {
+    Serial.println("[RTC] Cold reset: no surviving RTC-RAM/counter pair; NVS timestamp alone is not current time.");
   }
   if (restored) {
     struct timeval restoredTime;
@@ -142,6 +165,7 @@ void fos_rtc_begin() {
     // Invalidate old anchors so a later warm reset cannot reuse an old power
     // session after its new RTC counter has grown past the old saved value.
     discardBackup();
+    nvsAnchorAvailable = false;
     if (counterLost) {
       struct timeval unset = {};
       settimeofday(&unset, nullptr);
@@ -155,20 +179,42 @@ void fos_rtc_begin() {
   }
   sntp_set_time_sync_notification_cb(onNtpSynchronized);
 }
-void fos_rtc_poll() {
-  if (!syncPending.exchange(false, std::memory_order_acquire)) return;
-  FosRtcAnchor a;
-  portENTER_CRITICAL(&anchorMux); a = pendingAnchor; portEXIT_CRITICAL(&anchorMux);
-  if (!fos_rtc_anchor_valid(a)) return;
+static bool saveNvsAnchor(const FosRtcAnchor &a) {
   Preferences prefs;
-  bool saved = false;
-  if (prefs.begin("fos_rtc", false)) {
-    saved = prefs.putBytes("anchor", &a, sizeof(a)) == sizeof(a);
-    prefs.end();
+  if (!prefs.begin("fos_rtc", false)) return false;
+  const bool saved = prefs.putBytes("anchor", &a, sizeof(a)) == sizeof(a);
+  prefs.end();
+  if (saved) {
+    nvsAnchorAvailable = true;
+    lastNvsCheckpointMs = millis();
   }
-  Serial.printf("[RTC] NTP captured: UTC=%lld counter=%llu; anchor captured, NVS=%s; battery retention needs power-cut test.\n",
-      (long long)(a.utcUs / 1000000LL), (unsigned long long)a.ticks,
-      saved ? "OK" : "FAILED");
+  return saved;
+}
+void fos_rtc_poll() {
+  if (syncPending.exchange(false, std::memory_order_acquire)) {
+    FosRtcAnchor a;
+    portENTER_CRITICAL(&anchorMux); a = pendingAnchor; portEXIT_CRITICAL(&anchorMux);
+    if (!fos_rtc_anchor_valid(a)) return;
+    const bool saved = saveNvsAnchor(a);
+    Serial.printf("[RTC] NTP captured: UTC=%lld counter=%llu; anchor captured, NVS=%s; battery retention needs power-cut test.\n",
+        (long long)(a.utcUs / 1000000LL), (unsigned long long)a.ticks,
+        saved ? "OK" : "FAILED");
+    lastRamCheckpointMs = millis();
+    return;
+  }
+  const uint32_t now = millis();
+  if (uint32_t(now - lastRamCheckpointMs) < kRamCheckpointMs) return;
+  lastRamCheckpointMs = now; // Limit polling also when time has not been set.
+  FosRtcAnchor a{};
+  if (!snapshot(&a)) return; // No valid calendar yet: do not save 1970.
+  portENTER_CRITICAL(&anchorMux);
+  writeRetained(a);
+  portEXIT_CRITICAL(&anchorMux);
+  if (!nvsAnchorAvailable || uint32_t(now - lastNvsCheckpointMs) >= kNvsCheckpointMs) {
+    const bool saved = saveNvsAnchor(a);
+    Serial.printf("[RTC] Periodic time checkpoint: UTC=%lld, NVS=%s.\n",
+        (long long)(a.utcUs / 1000000LL), saved ? "OK" : "FAILED");
+  }
 }
 
 bool fos_rtc_prepare_backup_sleep() {
@@ -190,6 +236,8 @@ bool fos_rtc_prepare_backup_sleep() {
     saved = prefs.putBytes("anchor", &a, sizeof(a)) == sizeof(a); prefs.end();
   }
   if (!saved) { fos_vbat_apply_power(false); return false; }
+  nvsAnchorAvailable = true;
+  lastNvsCheckpointMs = millis();
   Serial.printf("[RTC] Backup sleep checkpoint: UTC=%lld counter=%llu; NVS=OK.\n",
       (long long)(a.utcUs / 1000000LL), (unsigned long long)a.ticks);
   return true;

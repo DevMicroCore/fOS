@@ -92,7 +92,9 @@ enum class NativeFunction : std::uint8_t {
   AudioPosition = 32,
   AudioDuration = 33,
   AudioSeek = 34,
-  FilePairValue = 35
+  FilePairValue = 35,
+  TimeHms = 36, TimeYear = 37, TimeMonth = 38, TimeDay = 39,
+  TimeMillis = 40, TimeElapsed = 41, TimeFormatHms = 42, DeviceModel = 43, FileCount = 44, FileAt = 45, FileMkdir = 46
 };
 
 enum class ConstantKind : std::uint8_t {
@@ -124,7 +126,7 @@ enum class UiMethod : std::uint8_t {
   LoadDir = 13,
   SetRange = 14,
   LoadDirFiltered = 15,
-  LoadPairs = 16
+  LoadPairs = 16, SetNumbers = 17, SetDate = 18, SetToday = 19, LoadPhoto = 20, CameraOpen = 21, CameraPreview = 22, CameraSave = 23, CameraClose = 24
 };
 
 enum class UiEvent : std::uint8_t {

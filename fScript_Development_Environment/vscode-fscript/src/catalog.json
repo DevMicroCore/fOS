@@ -1,0 +1,694 @@
+{
+  "source": "fOS 4.2.0: fosc/bytecode/Bytecode.cpp, semantic/SemanticAnalyzer.cpp, compiler/UiSymbols.cpp, lexer/Lexer.cpp",
+  "natives": [
+    {
+      "name": "http_get",
+      "arity": 1,
+      "params": [
+        "url"
+      ],
+      "description": "Issue an HTTP GET request; requires network permission."
+    },
+    {
+      "name": "http_status",
+      "arity": 0,
+      "params": [],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "http_json",
+      "arity": 1,
+      "params": [
+        "path"
+      ],
+      "description": "Read a JSON value from the latest HTTP response."
+    },
+    {
+      "name": "http_text",
+      "arity": 1,
+      "params": [
+        "path"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "url_encode",
+      "arity": 1,
+      "params": [
+        "text"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "date_weekday",
+      "arity": 1,
+      "params": [
+        "offset"
+      ],
+      "description": "Get weekday for a supplied day offset."
+    },
+    {
+      "name": "file_read",
+      "arity": 1,
+      "params": [
+        "path"
+      ],
+      "description": "Read an app-authorized file path."
+    },
+    {
+      "name": "file_write",
+      "arity": 2,
+      "params": [
+        "path",
+        "data"
+      ],
+      "description": "Write to a path allowed by app.json permissions."
+    },
+    {
+      "name": "audio_play",
+      "arity": 1,
+      "params": [
+        "path"
+      ],
+      "description": "Play an MP3 from the app folder, e.g. ./src/timer.mp3. Requires audio permission."
+    },
+    {
+      "name": "audio_stream",
+      "arity": 1,
+      "params": [
+        "url"
+      ],
+      "description": "Start an audio stream (radio). Requires audio and network permissions."
+    },
+    {
+      "name": "audio_stop",
+      "arity": 0,
+      "params": [],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "audio_set_volume",
+      "arity": 1,
+      "params": [
+        "volume"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "audio_volume",
+      "arity": 0,
+      "params": [],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "audio_playing",
+      "arity": 0,
+      "params": [],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "audio_position",
+      "arity": 0,
+      "params": [],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "audio_duration",
+      "arity": 0,
+      "params": [],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "audio_seek",
+      "arity": 1,
+      "params": [
+        "position"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "file_pair_value",
+      "arity": 3,
+      "params": [
+        "path",
+        "key",
+        "default_value"
+      ],
+      "description": "Read a key-value entry from an app-authorized file."
+    },
+    {
+      "name": "time_hms",
+      "arity": 0,
+      "params": [],
+      "description": "Read local RTC/system time as HH:MM:SS (00:00:00 if unavailable)."
+    },
+    {
+      "name": "time_year",
+      "arity": 0,
+      "params": [],
+      "description": "Local calendar year."
+    },
+    {
+      "name": "time_month",
+      "arity": 0,
+      "params": [],
+      "description": "Local calendar month (1–12)."
+    },
+    {
+      "name": "time_day",
+      "arity": 0,
+      "params": [],
+      "description": "Local calendar day (1–31)."
+    },
+    {
+      "name": "time_millis",
+      "arity": 0,
+      "params": [],
+      "description": "Monotonic milliseconds for stopwatch and countdown timing."
+    },
+    {
+      "name": "time_elapsed",
+      "arity": 1,
+      "params": [
+        "start_millis"
+      ],
+      "description": "Elapsed milliseconds since a monotonic time_millis() timestamp."
+    },
+    {
+      "name": "device_model",
+      "arity": 0,
+      "params": [],
+      "description": "Current board identifier: crowpanel-s3 or waveshare-p4."
+    },
+    {
+      "name": "file_count",
+      "arity": 2,
+      "params": [
+        "directory",
+        "extensions"
+      ],
+      "description": "Count direct files matching comma-separated extensions."
+    },
+    {
+      "name": "file_at",
+      "arity": 3,
+      "params": [
+        "directory",
+        "extensions",
+        "index"
+      ],
+      "description": "Return the filename at a zero-based directory index, or empty string."
+    },
+    {
+      "name": "file_mkdir",
+      "arity": 1,
+      "params": [
+        "directory"
+      ],
+      "description": "Create an authorized app folder; true if it already exists."
+    },
+    {
+      "name": "time_format_hms",
+      "arity": 1,
+      "params": [
+        "seconds"
+      ],
+      "description": "Format seconds as HH:MM:SS."
+    },
+    {
+      "name": "wifi_status",
+      "arity": 0,
+      "params": [],
+      "description": "Returns whether Wi-Fi is connected."
+    },
+    {
+      "name": "system.restart",
+      "arity": 0,
+      "params": [],
+      "description": "Restart fOS; requires system.restart permission."
+    },
+    {
+      "name": "timer.start",
+      "arity": 1,
+      "params": [
+        "milliseconds"
+      ],
+      "description": "Schedule recurring app.timer events in milliseconds."
+    },
+    {
+      "name": "serial.printf",
+      "arity": 1,
+      "params": [
+        "message"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "text",
+      "arity": 1,
+      "params": [
+        "value"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "number_parse",
+      "arity": 1,
+      "params": [
+        "value"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "round",
+      "arity": 1,
+      "params": [
+        "value"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "string_length",
+      "arity": 1,
+      "params": [
+        "value"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "string_slice",
+      "arity": 3,
+      "params": [
+        "value",
+        "start",
+        "length"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "math_eval",
+      "arity": 1,
+      "params": [
+        "expression"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "string_last_index",
+      "arity": 2,
+      "params": [
+        "value",
+        "needle"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "file_list",
+      "arity": 1,
+      "params": [
+        "directory"
+      ],
+      "description": "Built-in fScript API (fOS 4.2.0)."
+    },
+    {
+      "name": "event_x",
+      "arity": 0,
+      "params": [],
+      "description": "Pointer X in UI object coordinates."
+    },
+    {
+      "name": "event_y",
+      "arity": 0,
+      "params": [],
+      "description": "Pointer Y in UI object coordinates."
+    },
+    {
+      "name": "event_screen_x",
+      "arity": 0,
+      "params": [],
+      "description": "Pointer X in display coordinates."
+    },
+    {
+      "name": "event_screen_y",
+      "arity": 0,
+      "params": [],
+      "description": "Pointer Y in display coordinates."
+    },
+    {
+      "name": "event_pressed",
+      "arity": 0,
+      "params": [],
+      "description": "Whether pointer is currently pressed."
+    }
+  ],
+  "properties": [
+    "text",
+    "value",
+    "checked",
+    "hidden",
+    "enabled",
+    "pressed"
+  ],
+  "methods": [
+    {
+      "name": "clear",
+      "params": [],
+      "types": [
+        "textarea",
+        "canvas"
+      ]
+    },
+    {
+      "name": "focus",
+      "params": [],
+      "types": [
+        "button",
+        "textarea",
+        "switch",
+        "checkbox",
+        "roller",
+        "dropdown",
+        "slider",
+        "tabview"
+      ]
+    },
+    {
+      "name": "blur",
+      "params": [],
+      "types": [
+        "button",
+        "textarea",
+        "switch",
+        "checkbox",
+        "roller",
+        "dropdown",
+        "slider",
+        "tabview"
+      ]
+    },
+    {
+      "name": "scroll_to_top",
+      "params": [],
+      "types": [
+        "textarea",
+        "panel",
+        "roller"
+      ]
+    },
+    {
+      "name": "scroll_to_bottom",
+      "params": [],
+      "types": [
+        "textarea",
+        "panel",
+        "roller"
+      ]
+    },
+    {
+      "name": "load_file",
+      "params": [
+        "path"
+      ],
+      "types": [
+        "textarea"
+      ]
+    },
+    {
+      "name": "save_file",
+      "params": [
+        "path"
+      ],
+      "types": [
+        "textarea"
+      ]
+    },
+    {
+      "name": "pixel",
+      "params": [
+        "x",
+        "y",
+        "color"
+      ],
+      "types": [
+        "canvas"
+      ]
+    },
+    {
+      "name": "line",
+      "params": [
+        "x1",
+        "y1",
+        "x2",
+        "y2",
+        "color",
+        "width"
+      ],
+      "types": [
+        "canvas"
+      ]
+    },
+    {
+      "name": "rect",
+      "params": [
+        "x",
+        "y",
+        "width",
+        "height",
+        "color",
+        "filled"
+      ],
+      "types": [
+        "canvas"
+      ]
+    },
+    {
+      "name": "circle",
+      "params": [
+        "x",
+        "y",
+        "radius",
+        "color",
+        "filled"
+      ],
+      "types": [
+        "canvas"
+      ]
+    },
+    {
+      "name": "draw_text",
+      "params": [
+        "x",
+        "y",
+        "message",
+        "color",
+        "size"
+      ],
+      "types": [
+        "canvas"
+      ]
+    },
+    {
+      "name": "load_dir",
+      "params": [
+        "path",
+        "filter"
+      ],
+      "types": [
+        "roller"
+      ]
+    },
+    {
+      "name": "set_range",
+      "params": [
+        "minimum",
+        "maximum"
+      ],
+      "types": [
+        "slider"
+      ]
+    },
+    {
+      "name": "load_dir_filtered",
+      "params": [
+        "path",
+        "filter",
+        "mode"
+      ],
+      "types": [
+        "roller"
+      ]
+    },
+    {
+      "name": "load_pairs",
+      "params": [
+        "path",
+        "separator"
+      ],
+      "types": [
+        "roller"
+      ]
+    },
+    {
+      "name": "set_numbers",
+      "params": [
+        "first",
+        "last"
+      ],
+      "types": [
+        "roller"
+      ]
+    },
+    {
+      "name": "set_date",
+      "params": [
+        "year",
+        "month"
+      ],
+      "types": [
+        "calendar"
+      ]
+    },
+    {
+      "name": "load_photo",
+      "params": [
+        "path"
+      ],
+      "types": [
+        "canvas"
+      ]
+    },
+    {
+      "name": "camera_open",
+      "params": [],
+      "types": [
+        "canvas"
+      ]
+    },
+    {
+      "name": "camera_preview",
+      "params": [],
+      "types": [
+        "canvas"
+      ]
+    },
+    {
+      "name": "camera_save",
+      "params": [
+        "path"
+      ],
+      "types": [
+        "canvas"
+      ]
+    },
+    {
+      "name": "camera_close",
+      "params": [],
+      "types": [
+        "canvas"
+      ]
+    },
+    {
+      "name": "set_today",
+      "params": [
+        "year",
+        "month",
+        "day"
+      ],
+      "types": [
+        "calendar"
+      ]
+    }
+  ],
+  "events": [
+    "click",
+    "changed",
+    "value_changed",
+    "pressed",
+    "released",
+    "ready",
+    "cancel",
+    "pointer_down",
+    "pointer_move",
+    "pointer_up"
+  ],
+  "systemEvents": [
+    "start",
+    "close",
+    "theme_changed",
+    "timer"
+  ],
+  "types": [
+    "label",
+    "button",
+    "textarea",
+    "switch",
+    "checkbox",
+    "panel",
+    "roller",
+    "dropdown",
+    "keyboard",
+    "canvas",
+    "slider",
+    "tabview",
+    "tab",
+    "calendar"
+  ],
+  "keywords": [
+    "var",
+    "function",
+    "return",
+    "if",
+    "then",
+    "else",
+    "elseif",
+    "end",
+    "while",
+    "for",
+    "to",
+    "step",
+    "break",
+    "continue",
+    "on",
+    "true",
+    "false",
+    "nil",
+    "and",
+    "or",
+    "not"
+  ],
+  "uiFields": [
+    "type",
+    "id",
+    "parent",
+    "text",
+    "x",
+    "y",
+    "w",
+    "h",
+    "bg",
+    "fg",
+    "font",
+    "align",
+    "hidden",
+    "enabled",
+    "scrollable",
+    "clickable",
+    "one_line",
+    "max_length",
+    "placeholder",
+    "rows",
+    "radius",
+    "border",
+    "pad",
+    "native_style",
+    "styleless",
+    "tab_height",
+    "target",
+    "min",
+    "max",
+    "value",
+    "checked",
+    "selected",
+    "options"
+  ]
+}

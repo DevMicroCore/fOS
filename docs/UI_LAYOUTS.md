@@ -10,9 +10,9 @@ nicht enthalten. Die CrowPanel-Firmware meldet beim Öffnen einer App:
 [FAPP-LAYOUT] Relative units enabled; viewport=800x480
 ```
 
-Rechner, Counter, Zeichnen, Wetter, Radio, Text und die drei UI-Demos verwenden
+Clock, Rechner, Counter, Zeichnen, Wetter, Radio, Text und die UI-Demos verwenden
 auf beiden Displays dieselben Layoutdateien. Schriftgrößen bleiben Pixelgrößen.
-Der native Radio-Eintrag `radio_demo` verwendet ebenfalls passende Geometrie.
+Der alte native Radio-Eintrag `radio_demo` ist ab dieser 4.2.0-Quellfassung entfernt.
 
 ## Prozentangaben bearbeiten
 

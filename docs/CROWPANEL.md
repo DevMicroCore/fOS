@@ -12,7 +12,7 @@ Elternelements: 85% ergeben bei 800 Pixeln 680 Pixel und bei 1024 Pixeln 870 Pix
 Verschachtelte Panels und Dialoge beziehen sich auf ihre eigene Inhaltsfläche.
 Die bestehenden reinen Pixelangaben bleiben verwendbar. Textfelder,
 Tab-Leisten, Zeichenfläche und Tastatur verwenden die aufgelösten Pixelgrößen.
-Auch der ältere native Radio-Eintrag hat jetzt relative Geometrie.
+Die Radio-App läuft inzwischen als fScript-Anwendung; der native Radio-Renderer wurde in der 4.2.0-Quellfassung entfernt.
 
 ## Auf dem CrowPanel installieren
 

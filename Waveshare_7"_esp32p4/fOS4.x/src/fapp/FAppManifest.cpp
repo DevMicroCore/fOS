@@ -6,8 +6,32 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <memory>
+#if defined(ARDUINO_ARCH_ESP32)
+#include <esp_heap_caps.h>
+#endif
 
 namespace {
+
+struct ManifestJsonFree {
+  void operator()(char * p) const {
+#if defined(ARDUINO_ARCH_ESP32)
+    heap_caps_free(p);
+#else
+    free(p);
+#endif
+  }
+};
+
+char * allocateManifestJson(size_t bytes) {
+#if defined(ARDUINO_ARCH_ESP32)
+  void * buffer = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (buffer == nullptr) buffer = heap_caps_malloc(bytes, MALLOC_CAP_8BIT);
+  return static_cast<char *>(buffer);
+#else
+  return static_cast<char *>(malloc(bytes));
+#endif
+}
 
 const char * fieldValue(const char * json, const char * key)
 {
@@ -41,6 +65,7 @@ void FAppManifest::reset()
   status_ = FAppManifestStatus::NotFound;
   id_[0] = name_[0] = version_[0] = minimumFos_[0] = icon_[0] = '\0';
   snprintf(type_, sizeof(type_), "ui");
+  snprintf(content_, sizeof(content_), "content.txt");
   snprintf(layout_, sizeof(layout_), "layout.ui");
   snprintf(executable_, sizeof(executable_), "main.fapp");
   scrollable_ = false;
@@ -58,7 +83,13 @@ FAppManifestStatus FAppManifest::load(fs::FS& filesystem, const char * path)
   if (size == 0 || size > kMaximumSize) {
     file.close(); status_ = size > kMaximumSize ? FAppManifestStatus::TooLarge : FAppManifestStatus::InvalidJson; return status_;
   }
-  char json[kMaximumSize + 1];
+  // Previously a 4097-byte local array: nested LVGL callbacks could exhaust
+  // the default 8192-byte Arduino loopTask stack when an app was opened.
+  std::unique_ptr<char, ManifestJsonFree> jsonOwner(allocateManifestJson(kMaximumSize + 1));
+  if (!jsonOwner) {
+    file.close(); status_ = FAppManifestStatus::OpenFailed; return status_;
+  }
+  char * json = jsonOwner.get();
   if (file.read(reinterpret_cast<uint8_t *>(json), size) != size) {
     file.close(); status_ = FAppManifestStatus::OpenFailed; return status_;
   }
@@ -75,6 +106,7 @@ FAppManifestStatus FAppManifest::load(fs::FS& filesystem, const char * path)
   if (!copyStringField(json, "min_fos", minimumFos_, sizeof(minimumFos_), false) ||
       !copyStringField(json, "type", type_, sizeof(type_), false) ||
       !copyStringField(json, "icon", icon_, sizeof(icon_), false) ||
+      !copyStringField(json, "content", content_, sizeof(content_), false) ||
       !copyStringField(json, "layout", layout_, sizeof(layout_), false) ||
       !copyStringField(json, "executable", executable_, sizeof(executable_), false)) {
     status_ = FAppManifestStatus::InvalidJson; return status_;
@@ -82,7 +114,7 @@ FAppManifestStatus FAppManifest::load(fs::FS& filesystem, const char * path)
   scrollable_ = readBoolField(json, "scrollable", false);
   uint16_t major = 0, minor = 0, patch = 0;
   if (!validId(id_) || !parseSemVer(version_, &major, &minor, &patch) ||
-      !isSafeFilename(layout_) || !isSafeFilename(executable_) || !readPermissions(json)) {
+      !isSafeFilename(content_) || !isSafeFilename(layout_) || !isSafeFilename(executable_) || !readPermissions(json)) {
     status_ = FAppManifestStatus::InvalidValue; return status_;
   }
   if (minimumFos_[0] != '\0') {
@@ -171,6 +203,7 @@ bool FAppManifest::readPermissions(const char * json)
       permissions_ |= static_cast<FAppPermissions>(FAppPermission::Audio);
       storagePolicy_.allowLocalAudio();
     }
+    else if (strcmp(permission, "camera") == 0) permissions_ |= static_cast<FAppPermissions>(FAppPermission::Camera);
     else if (strcmp(permission, "system.restart") == 0) permissions_ |= static_cast<FAppPermissions>(FAppPermission::SystemRestart);
     else return false;
   }

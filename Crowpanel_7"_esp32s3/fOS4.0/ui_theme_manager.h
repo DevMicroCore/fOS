@@ -20,9 +20,7 @@ extern "C" {
 enum { UI_VARIABLE_STYLES_MODE_INIT = 1, UI_VARIABLE_STYLES_MODE_FOLLOW = 0 };
 
 
-// A style value only stores a 32-bit LVGL number/color or a native pointer.
-// intptr_t is therefore exact on the ESP32 and avoids the former 64-bit waste.
-typedef intptr_t ui_style_variable_t;
+typedef int64_t ui_style_variable_t;
 typedef ui_style_variable_t ui_theme_variable_t; //A 'theme' variable array is an array of 'style' variables for corresponding themes.
 
 typedef struct {
@@ -36,11 +34,11 @@ typedef struct {
 } _ui_local_style_property_setting_t;
 
 typedef struct {
-    uint16_t              style_property_setting_count;
     bool                  is_themeable; //scalar or vector?
     ui_style_variable_t * style_variable_p;
     ui_style_variable_t * previous_pointer;
     ui_style_variable_t   previous_value;
+    uint32_t              style_property_setting_count;
     _ui_local_style_property_setting_t * style_property_settings;
     /*#ifdef LV_SQUARELINE_THEME__EXPLICIT_GARBAGE_COLLECTOR_PERIOD
      uint16_t              garbage_collector_couter;
@@ -49,7 +47,7 @@ typedef struct {
 
 
 extern _ui_local_style_t * _ui_local_styles;
-extern uint8_t             _ui_local_style_count;
+extern uint32_t            _ui_local_style_count;
 
 
 void ui_object_set_local_style_property

@@ -1,0 +1,15 @@
+{
+  "id": "devmicro.fscript-clock",
+  "name": "Clock",
+  "version": "2.0.0",
+  "min_fos": "4.2.0",
+  "type": "ui",
+  "icon": "CLOCK",
+  "layout": "layout.ui",
+  "executable": "main.fapp",
+  "scrollable": false,
+  "permissions": [
+    "ui",
+    "audio"
+  ]
+}

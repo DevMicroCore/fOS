@@ -1,0 +1,164 @@
+-- Clock 4.2.0. All behavior is fScript, all widgets are generic fOS UI widgets.
+-- Stopwatch and timer use monotonic time; NTP corrections do not change elapsed time.
+var watch_running = false
+var watch_elapsed = 0
+var watch_last = 0
+var countdown_running = false
+var countdown_started = false
+var countdown_left = 60000
+var countdown_last = 0
+var calendar_synced = false
+var last_day = 0
+var last_year = 0
+var last_month = 0
+
+function update_watch()
+  var whole_seconds = round((watch_elapsed - watch_elapsed % 1000) / 1000.0)
+  lbl_watch.text = time_format_hms(whole_seconds)
+  if watch_running then
+    btn_watch_toggle.text = "||"
+  else
+    btn_watch_toggle.text = ">"
+  end
+end
+
+function selected_ms()
+  return ((roller_hours.value * 3600 + roller_minutes.value * 60 + roller_seconds.value) * 1000)
+end
+
+function update_timer()
+  var whole_seconds = round((countdown_left - countdown_left % 1000) / 1000.0)
+  lbl_remaining.text = time_format_hms(whole_seconds)
+  if countdown_running then
+    btn_timer_toggle.text = "Stop"
+  else
+    btn_timer_toggle.text = "Start"
+  end
+end
+
+function on_selection_changed()
+  if countdown_running == false and countdown_started == false then
+    countdown_left = selected_ms()
+    update_timer()
+  end
+end
+
+function sync_calendar()
+  var year = time_year()
+  var month = time_month()
+  var day = time_day()
+  if year > 0 then
+    if calendar_synced == false then
+      cal_month.set_date(year, month)
+      calendar_synced = true
+    end
+    if day != last_day or month != last_month or year != last_year then
+      cal_month.set_today(year, month, day)
+      last_year = year
+      last_month = month
+      last_day = day
+    end
+  end
+end
+
+on app.start
+  roller_hours.set_numbers(0, 99)
+  roller_minutes.set_numbers(0, 59)
+  roller_seconds.set_numbers(0, 59)
+  roller_hours.value = 0
+  roller_minutes.value = 1
+  roller_seconds.value = 0
+  watch_last = time_millis()
+  countdown_last = watch_last
+  countdown_left = selected_ms()
+  cal_month.set_date(2026, 1)
+  sync_calendar()
+  lbl_current.text = time_hms()
+  update_watch()
+  update_timer()
+  timer.start(100)
+end
+
+on app.timer
+  lbl_current.text = time_hms()
+  sync_calendar()
+  if watch_running then
+    var delta_watch = time_elapsed(watch_last)
+    watch_last = time_millis()
+    watch_elapsed = watch_elapsed + delta_watch
+    update_watch()
+  end
+  if countdown_running then
+    var delta_timer = time_elapsed(countdown_last)
+    countdown_last = time_millis()
+    if delta_timer >= countdown_left then
+      countdown_left = 0
+      countdown_running = false
+      countdown_started = false
+      update_timer()
+      audio_stop()
+      audio_set_volume(21)
+      audio_play("./src/timer.mp3")
+    else
+      countdown_left = countdown_left - delta_timer
+      update_timer()
+    end
+  end
+end
+
+on btn_watch_toggle.click
+  if watch_running then
+    watch_running = false
+  else
+    watch_running = true
+    watch_last = time_millis()
+  end
+  update_watch()
+end
+
+on btn_watch_reset.click
+  watch_elapsed = 0
+  watch_last = time_millis()
+  update_watch()
+end
+
+on roller_hours.value_changed
+  on_selection_changed()
+end
+
+on roller_minutes.value_changed
+  on_selection_changed()
+end
+
+on roller_seconds.value_changed
+  on_selection_changed()
+end
+
+on btn_timer_toggle.click
+  if countdown_running then
+    countdown_running = false
+    countdown_started = true
+  else
+    if countdown_started == false or countdown_left == 0 then
+      countdown_left = selected_ms()
+    end
+    if countdown_left > 0 then
+      countdown_running = true
+      countdown_started = true
+      countdown_last = time_millis()
+    end
+  end
+  update_timer()
+end
+
+on btn_timer_reset.click
+  countdown_running = false
+  countdown_started = false
+  countdown_left = selected_ms()
+  countdown_last = time_millis()
+  update_timer()
+end
+
+on app.close
+  audio_stop()
+end

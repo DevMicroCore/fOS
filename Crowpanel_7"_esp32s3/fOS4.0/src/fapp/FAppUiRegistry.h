@@ -18,7 +18,8 @@ enum class FAppUiObjectType : uint8_t {
   Canvas,
   Slider,
   TabView,
-  Tab
+  Tab,
+  Calendar
 };
 
 class FAppUiRegistry {

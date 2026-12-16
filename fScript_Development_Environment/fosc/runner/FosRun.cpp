@@ -1,5 +1,7 @@
 #include "src/fapp/FAppLayoutUnits.h"
 #include <algorithm>
+#include <chrono>
+#include <ctime>
 #include <cmath>
 #include <cctype>
 #include <cerrno>
@@ -77,6 +79,9 @@ struct UiObjectState {
   int font = 20;
   int radius = 6;
   int value = 0;
+  int calendarYear = 2026;
+  int calendarMonth = 1;
+  int calendarDay = 1;
   int minimum = 0;
   int maximum = 100;
   bool pressed = false;
@@ -426,6 +431,47 @@ class RunnerUi : public FAppUiApi {
     auto object = objectsById_.find(objectId);
     if (object == objectsById_.end() || result == nullptr) return false;
     const auto parsedMethod = static_cast<fosc::fapp::UiMethod>(method);
+    if (parsedMethod >= fosc::fapp::UiMethod::LoadPhoto && parsedMethod <= fosc::fapp::UiMethod::CameraClose) {
+      if (object->second.type != "canvas") return false;
+      if (parsedMethod == fosc::fapp::UiMethod::LoadPhoto) {
+        char path[256]; std::error_code ec;
+        if (argumentCount != 1 || arguments[0].type() != FAppValueType::String) return false;
+        const bool ok = FAppPath::resolve("/apps/run", arguments[0].asString(), path, sizeof(path)) == FAppPath::Status::Ready && storagePolicy_.allows(path, "/apps/run", false) && std::filesystem::is_regular_file(mountedPath(sdRoot_, path), ec);
+        *result = FAppValue::boolean(ok); return true;
+      }
+      // Host runner does not emulate a physical camera or write to the mounted SD image.
+      if (argumentCount != (parsedMethod == fosc::fapp::UiMethod::CameraSave ? 1 : 0)) return false;
+      if (parsedMethod == fosc::fapp::UiMethod::CameraPreview) *result = FAppValue::integer(-1);
+      else *result = FAppValue::boolean(parsedMethod == fosc::fapp::UiMethod::CameraClose);
+      return true;
+    }
+    if (parsedMethod == fosc::fapp::UiMethod::SetNumbers) {
+      if (object->second.type != "roller" || argumentCount != 2 || arguments == nullptr ||
+          !arguments[0].isNumber() || !arguments[1].isNumber()) return false;
+      const int first = arguments[0].asInteger(), last = arguments[1].asInteger();
+      if (first < 0 || last < first || last > 999 || last - first > 199) return false;
+      object->second.options.clear();
+      for (int value = first; value <= last; ++value) {
+        char display[16]; std::snprintf(display, sizeof(display), "%02d", value);
+        object->second.options.emplace_back(display);
+      }
+      object->second.value = 0;
+      *result = FAppValue::boolean(true);
+      return true;
+    }
+    if (parsedMethod == fosc::fapp::UiMethod::SetDate || parsedMethod == fosc::fapp::UiMethod::SetToday) {
+      const int count = parsedMethod == fosc::fapp::UiMethod::SetDate ? 2 : 3;
+      if (object->second.type != "calendar" || argumentCount != count || arguments == nullptr) return false;
+      for (int index = 0; index < count; ++index) if (!arguments[index].isNumber()) return false;
+      const int year = arguments[0].asInteger(), month = arguments[1].asInteger();
+      const int day = count == 3 ? arguments[2].asInteger() : 1;
+      if (year < 1900 || year > 2099 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+      object->second.calendarYear = year;
+      object->second.calendarMonth = month;
+      if (count == 3) object->second.calendarDay = day;
+      *result = FAppValue::boolean(true);
+      return true;
+    }
     if (parsedMethod == fosc::fapp::UiMethod::SetRange) {
       if (argumentCount != 2 || object->second.type != "slider" || arguments[0].asInteger() >= arguments[1].asInteger()) return false;
       object->second.minimum = arguments[0].asInteger(); object->second.maximum = arguments[1].asInteger();
@@ -556,6 +602,14 @@ class RunnerUi : public FAppUiApi {
       case fosc::fapp::UiMethod::SetRange:
       case fosc::fapp::UiMethod::LoadDirFiltered:
       case fosc::fapp::UiMethod::LoadPairs:
+      case fosc::fapp::UiMethod::SetNumbers:
+      case fosc::fapp::UiMethod::SetDate:
+      case fosc::fapp::UiMethod::SetToday:
+      case fosc::fapp::UiMethod::LoadPhoto:
+      case fosc::fapp::UiMethod::CameraOpen:
+      case fosc::fapp::UiMethod::CameraPreview:
+      case fosc::fapp::UiMethod::CameraSave:
+      case fosc::fapp::UiMethod::CameraClose:
         break;
     }
     *result = FAppValue::nil();
@@ -666,6 +720,9 @@ class RunnerUi : public FAppUiApi {
              << ",\"min\":" << object->minimum
              << ",\"max\":" << object->maximum
              << ",\"value\":" << object->value
+             << ",\"year\":" << object->calendarYear
+             << ",\"month\":" << object->calendarMonth
+             << ",\"day\":" << object->calendarDay
              << ",\"checked\":" << (object->checked ? "true" : "false")
              << ",\"hidden\":" << (object->hidden ? "true" : "false")
              << ",\"enabled\":" << (object->enabled ? "true" : "false")
@@ -855,6 +912,33 @@ class RunnerNative : public FAppNativeApi {
       case FAppNativeFunction::DateWeekday:
         *result = FAppValue::string(weekday(textArgument(0)).c_str());
         return true;
+      case FAppNativeFunction::DeviceModel:
+        *result = FAppValue::string(deviceModel_.c_str()); return true;
+      case FAppNativeFunction::FileMkdir: {
+        char path[256];
+        if (argumentCount != 1 || FAppPath::resolve("/apps/run", arguments[0].asString(), path, sizeof(path)) != FAppPath::Status::Ready || !storagePolicy_.allows(path, "/apps/run", true)) return false;
+        // Read-only mount; do not mutate the host filesystem.
+        *result = FAppValue::boolean(true); return true;
+      }
+      case FAppNativeFunction::FileCount:
+      case FAppNativeFunction::FileAt: {
+        const bool at = function == FAppNativeFunction::FileAt;
+        char path[256]; std::error_code ec;
+        if (argumentCount != (at ? 3 : 2) || FAppPath::resolve("/apps/run", arguments[0].asString(), path, sizeof(path)) != FAppPath::Status::Ready || !storagePolicy_.allows(path, "/apps/run", false)) return false;
+        *result = at ? FAppValue::string("") : FAppValue::integer(0);
+        const auto host = mountedPath(sdRoot_, path);
+        int32_t count = 0;
+        if (!host.empty() && std::filesystem::is_directory(host, ec)) {
+          for (const auto& entry : std::filesystem::directory_iterator(host, ec)) {
+            const std::string name = entry.path().filename().string();
+            if (name.empty() || name[0] == '.' || entry.is_symlink(ec) || !entry.is_regular_file(ec) || strlen(path)+name.size()+2>=256 || name.find_first_of("\n\r")!=std::string::npos || !FAppFilePairs::matchesExtension(name, arguments[1].asString())) continue;
+            if (at && count == arguments[2].asInteger()) { *result = FAppValue::string(name.c_str()); break; }
+            ++count;
+          }
+        }
+        if (!at) *result = FAppValue::integer(count);
+        return true;
+      }
       case FAppNativeFunction::FileRead:
       case FAppNativeFunction::FileWrite:
       case FAppNativeFunction::FileList:
@@ -906,6 +990,55 @@ class RunnerNative : public FAppNativeApi {
         if (arguments[0].asInteger() < 0 || arguments[0].asInteger() > 65535) return false;
         if (audioLocal_ && audioPlaying_) audioPosition_ = arguments[0].asInteger();
         *result = FAppValue::boolean(audioLocal_ && audioPlaying_); return true;
+      case FAppNativeFunction::TimeMillis:
+        if (argumentCount != 0) return false;
+        *result = FAppValue::integer(static_cast<std::int32_t>(
+          std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count() & 0x7FFFFFFFLL));
+        return true;
+      case FAppNativeFunction::TimeElapsed: {
+        if (argumentCount != 1 || arguments == nullptr || arguments[0].type() != FAppValueType::Integer ||
+            arguments[0].asInteger() < 0) return false;
+        const std::uint32_t now = static_cast<std::uint32_t>(
+          std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count()) & 0x7FFFFFFFu;
+        *result = FAppValue::integer(static_cast<std::int32_t>(
+          (now - static_cast<std::uint32_t>(arguments[0].asInteger())) & 0x7FFFFFFFu));
+        return true;
+      }
+      case FAppNativeFunction::TimeFormatHms: {
+        if (argumentCount != 1 || arguments == nullptr || arguments[0].type() != FAppValueType::Integer) return false;
+        const std::uint32_t seconds = static_cast<std::uint32_t>(
+          std::min(359999, std::max(0, arguments[0].asInteger())));
+        char formatted[16];
+        std::snprintf(formatted, sizeof(formatted), "%02u:%02u:%02u",
+          static_cast<unsigned>(seconds / 3600u),
+          static_cast<unsigned>((seconds / 60u) % 60u),
+          static_cast<unsigned>(seconds % 60u));
+        *result = FAppValue::string(formatted); return true;
+      }
+      case FAppNativeFunction::TimeHms:
+      case FAppNativeFunction::TimeYear:
+      case FAppNativeFunction::TimeMonth:
+      case FAppNativeFunction::TimeDay: {
+        if (argumentCount != 0) return false;
+        const std::time_t now = std::time(nullptr);
+        if (now <= 1609459200) {
+          *result = function == FAppNativeFunction::TimeHms ? FAppValue::string("00:00:00") : FAppValue::integer(0);
+          return true;
+        }
+        const std::tm * local = std::localtime(&now);
+        if (!local) return false;
+        if (function == FAppNativeFunction::TimeYear) *result = FAppValue::integer(local->tm_year + 1900);
+        else if (function == FAppNativeFunction::TimeMonth) *result = FAppValue::integer(local->tm_mon + 1);
+        else if (function == FAppNativeFunction::TimeDay) *result = FAppValue::integer(local->tm_mday);
+        else {
+          char formatted[16]; std::snprintf(formatted, sizeof(formatted), "%02d:%02d:%02d",
+            local->tm_hour, local->tm_min, local->tm_sec);
+          *result = FAppValue::string(formatted);
+        }
+        return true;
+      }
       case FAppNativeFunction::WifiStatus:
         *result = FAppValue::boolean(wifiOnline_);
         return true;
@@ -980,6 +1113,7 @@ class RunnerNative : public FAppNativeApi {
   void clearEventContext() override { eventContext_ = FAppEventContext{}; }
   void setJson(const std::string& key, const std::string& value) { json_[key] = value; }
   void setWifiOnline(bool online) { wifiOnline_ = online; }
+  void setDeviceModel(const std::string& model) { deviceModel_ = model; }
   void setTrace(bool enabled) { trace_ = enabled; }
   void setStoragePolicy(const FAppStoragePolicy& policy) { storagePolicy_ = policy; }
   void setSdRoot(const std::string& root) { sdRoot_ = root; }
@@ -987,6 +1121,7 @@ class RunnerNative : public FAppNativeApi {
  private:
   FAppStoragePolicy storagePolicy_;
   std::string sdRoot_;
+  std::string deviceModel_ = "crowpanel-s3";
   void log(const std::string& name, const std::string& value) const
   {
     if (!trace_) return;
@@ -1072,6 +1207,7 @@ void printUsage()
             << "  --size WIDTHxHEIGHT        Preview/resolve percentages, default 800x480\n"
             << "  --port number             Port for --serve, default 8765\n"
             << "  --open                    Open the browser UI automatically when possible\n"
+            << "  --device crowpanel-s3|waveshare-p4  Choose simulated device model (no physical camera)\n"
             << "  --sd-root directory       Read music/config from a local SD image; audio is simulated\n"
             << "  --event object.event       Queue an event, e.g. btn_7.click or app.timer\n"
             << "  --set object.property=val  Set a simulated UI property before events\n"
@@ -1535,6 +1671,7 @@ int main(int argc, char ** argv)
   const std::string fappPath = argv[1];
   std::string uiPath;
   std::string sdRoot;
+  std::string deviceModel = "crowpanel-s3";
   std::vector<std::string> events;
   std::vector<std::string> assignments;
   std::vector<std::string> jsonAssignments;
@@ -1550,6 +1687,10 @@ int main(int argc, char ** argv)
   for (int index = 2; index < argc; ++index) {
     const std::string argument = argv[index];
     if (argument == "--ui" && index + 1 < argc) uiPath = argv[++index];
+    else if (argument == "--device" && index + 1 < argc) {
+      deviceModel = argv[++index];
+      if (deviceModel != "crowpanel-s3" && deviceModel != "waveshare-p4") { std::cerr << "Invalid --device\n"; return 2; }
+    }
     else if (argument == "--sd-root" && index + 1 < argc) sdRoot = argv[++index];
     else if (argument == "--size" && index + 1 < argc) {
       const std::string size = argv[++index];
@@ -1622,6 +1763,7 @@ int main(int argc, char ** argv)
 
   RunnerNative native;
   native.setSdRoot(sdRoot);
+  native.setDeviceModel(deviceModel);
   native.setTrace(traceNative);
   native.setWifiOnline(wifiOnline);
   for (const std::string& assignment : jsonAssignments) {

@@ -1,0 +1,54 @@
+{
+  "Event handler": {
+    "prefix": "on",
+    "body": [
+      "on ${1:app.start}",
+      "  $0",
+      "end"
+    ],
+    "description": "fScript event handler block"
+  },
+  "Function declaration": {
+    "prefix": "function",
+    "body": [
+      "function ${1:name}(${2})",
+      "  $0",
+      "end"
+    ],
+    "description": "fScript function"
+  },
+  "If statement": {
+    "prefix": "if",
+    "body": [
+      "if ${1:condition} then",
+      "  $0",
+      "end"
+    ]
+  },
+  "If else statement": {
+    "prefix": "ifelse",
+    "body": [
+      "if ${1:condition} then",
+      "  ${2}",
+      "else",
+      "  $0",
+      "end"
+    ]
+  },
+  "For loop": {
+    "prefix": "for",
+    "body": [
+      "for var ${1:i} = ${2:0} to ${3:10} step ${4:1}",
+      "  $0",
+      "end"
+    ]
+  },
+  "While loop": {
+    "prefix": "while",
+    "body": [
+      "while ${1:condition}",
+      "  $0",
+      "end"
+    ]
+  }
+}

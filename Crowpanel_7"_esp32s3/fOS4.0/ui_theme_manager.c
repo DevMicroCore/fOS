@@ -6,7 +6,7 @@
 #include "ui.h"
 
 _ui_local_style_t* _ui_local_styles;
-uint8_t _ui_local_style_count = 0;
+uint32_t _ui_local_style_count = 0;
 
 
 inline void ui_object_set_local_style_property
@@ -19,8 +19,8 @@ inline void ui_object_set_local_style_property
 //Atomic function to set (and register) an LVGL local style-property for a given part+state (selector) of an object (widget) - can be used in many ways due to being atomic
 void ui_object_set_themeable_style_property
 (lv_obj_t* object_p, lv_style_selector_t selector, lv_style_prop_t property, const ui_theme_variable_t* theme_variable_p) {
-    _ui_local_style_t* local_style_p;
-    _ui_local_style_property_setting_t* property_setting_p;
+    static _ui_local_style_t* local_style_p;
+    static _ui_local_style_property_setting_t* property_setting_p;
 
     if (object_p==NULL /*|| !lv_obj_is_valid(object_p)*/ || theme_variable_p==NULL) return;
     local_style_p = _ui_local_style_create( theme_variable_p, true );
@@ -35,11 +35,10 @@ void ui_object_set_themeable_style_property
 //This function goes through all registered style-property settings and if theme is changed, sets all of them to the theme. (If called periodically, it can follow change of values automatically.)
 void _ui_theme_set_variable_styles (uint8_t mode) {
     static uint8_t ui_theme_idx_previous = -1;
-    uint8_t i;
-    uint16_t j;
-    _ui_local_style_property_setting_t* property_setting_p;
-    ui_style_variable_t  style_value;
-    ui_style_variable_t* style_variable_p;
+    static uint32_t i, j;
+    static _ui_local_style_property_setting_t* property_setting_p;
+    static ui_style_variable_t  style_value;
+    static ui_style_variable_t* style_variable_p;
 
     uint8_t ui_Theme_Changed = (ui_theme_idx != ui_theme_idx_previous); ui_theme_idx_previous = ui_theme_idx;
 
@@ -74,7 +73,7 @@ ui_style_variable_t ui_get_theme_value(const ui_theme_variable_t* var) {
 
 
 lv_style_value_t _ui_style_value_convert (lv_style_prop_t property, ui_style_variable_t value) {
-    lv_style_value_t Style_Value = {0}; //Clear the union before selecting the active value type.
+    static lv_style_value_t Style_Value; //LVGL would produce artefacts if both .num and .color were set for the local style to add:
     //static lv_style_const_prop_t ValueConvert_Table [_LV_STYLE_NUM_BUILT_IN_PROPS] = { [LV_STYLE_BG_COLOR] = LV_STYLE_CONST_BG_COLOR(1), [LV_STYLE_BG_OPA] = LV_STYLE_CONST_BG_OPA(1) };
     if (property==LV_STYLE_BG_COLOR || property==LV_STYLE_BG_GRAD_COLOR || property==LV_STYLE_BG_IMG_RECOLOR || property==LV_STYLE_BORDER_COLOR
         || property==LV_STYLE_OUTLINE_COLOR || property==LV_STYLE_SHADOW_COLOR || property==LV_STYLE_IMG_RECOLOR || property==LV_STYLE_LINE_COLOR
@@ -92,8 +91,8 @@ lv_style_value_t _ui_style_value_convert (lv_style_prop_t property, ui_style_var
 
 //auto-update dynamic local style array with existing/new style-variable (1st dimension)
 _ui_local_style_t* _ui_local_style_create (const ui_style_variable_t* style_variable_p, bool is_themeable) {
-    uint8_t i;
-    _ui_local_style_t* local_style_p;
+    static uint32_t i;
+    static _ui_local_style_t* local_style_p;
 
     for (i = 0; i < _ui_local_style_count; ++i) { //Find existing local style
         if (_ui_local_styles[i].style_variable_p == style_variable_p) return &_ui_local_styles[i];
@@ -124,8 +123,8 @@ void _ui_local_style_property_setting_delete (lv_event_t* event) { * (lv_obj_t**
 //auto-update dynamic local style-array's 2nd dimension (object part+state style-property settings for a given style-variable)
 _ui_local_style_property_setting_t* _ui_local_style_property_setting_create
 (_ui_local_style_t* local_style_p, lv_obj_t* object_p, lv_style_selector_t selector, lv_style_prop_t property) {
-    uint16_t i; //auto-update
-    _ui_local_style_property_setting_t *style_property_setting_p, *empty_style_property_setting_p;
+    static uint32_t i; //auto-update 
+    static _ui_local_style_property_setting_t *style_property_setting_p, *empty_style_property_setting_p;
 
     /*#ifdef LV_SQUARELINE_THEME__EXPLICIT_GARBAGE_COLLECTOR_PERIOD
     style_property_setting_p = local_style_p->style_property_settings; //first item of linked list

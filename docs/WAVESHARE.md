@@ -48,6 +48,15 @@ The touch transform is inverted on both axes to match the rotated output.
 
 ## Onboard RTC and offline time
 
+**fOS 4.2.0 follow-up:** The retained RTC RAM anchor is now refreshed every
+minute; a missing initial NVS anchor can be captured even without a reported
+SNTP callback, with subsequent periodic NVS writes limited to six-hour
+intervals. On power-on/brownout resets a calendar is restored only if the
+RTC RAM anchor and hardware counter both survive and match; NVS alone is never
+interpreted as elapsed time. This is not a fix for a battery/RTC hardware
+retention failure; see `RTC.md` for a no-Wi-Fi test.
+
+
 The internal P4 RTC now has explicit **VDDA/VBAT AUTO selection**, with the
 coin-cell charger disabled. `src/p4_vbat/FosPmuSleep.c` is a project-local copy of
 the ESP-IDF 5.5.5 PMU sleep implementation. It reapplies the documented switchover
@@ -79,12 +88,99 @@ switchover configuration. Arbitrary active power cuts and hardware RESET are not
 guaranteed by this package. If retention fails, send boot/sleep/VBAT diagnostics;
 a saved NTP timestamp cannot reconstruct an unmeasured power-off interval.
 
+## External USB keyboard
+
+**Waveshare P4 only (fOS 4.2.0, source update 2026-12-02).** The native
+Type-A USB OTG HS connector supports a standard wired USB HID boot-protocol
+keyboard using the ESP-IDF USB Host API bundled with Arduino-ESP32 3.3.12.
+No Bluetooth stack or additional Arduino library is required. Keep the existing
+board settings, including **USB-OTG (TinyUSB)**, **CDC On Boot disabled**,
+**MSC On Boot disabled**, and upload/monitor through **USB TO UART**.
+
+1. Open **Settings > Connections**. Disable USB storage and save Connections if
+   it was enabled. Eject the SD drive on the computer before disconnecting it.
+2. Turn on the **Keyboard** switch (`uic_KeyboardSwitch`). The layout dropdown
+   (`uic_KeyboardSelectorDropdown`) becomes visible. Select **German (QWERTZ)**,
+   **English (US QWERTY)**, **English (UK QWERTY)** or **French (AZERTY)**.
+   These settings apply immediately and are saved in NVS; German is the default
+   layout and the keyboard is off by default. No Save button is needed for them.
+3. Plug a standard keyboard directly into the USB-A OTG port. A keyboard already
+   plugged in is also detected. Touch the intended textarea, then type. This
+   works through LVGL for system fields, native Email, the Storage Manager's
+   new-folder dialog and fScript textareas without changing any fAPP files.
+4. Turn the Keyboard switch off to discard pending input immediately and request
+   logical root-port power-off. The physical connector may still supply 5 V
+   depending on the board wiring. The host allocation is retained until reset;
+   toggling the switch back on within host mode does not require rebooting.
+
+Supported: letters, digits, punctuation, Shift, Caps Lock, common AltGr
+characters (including German `@`, `€`, brackets and backslash), Num Lock/keypad,
+Backspace, Delete, Enter, Escape, cursor arrows, Home/End and key repeat.
+Caps Lock, Num Lock and Scroll Lock LEDs are synchronized through the HID
+boot keyboard `SET_REPORT(Output)` control request (report ID 0, one byte).
+Num Lock starts on; Caps and Scroll Lock start off. Lock states are held in
+one byte for the current fOS session and synchronized again on reconnection.
+They do not require a selected textarea. Scroll Lock controls its indicator
+only; it does not change application scrolling. A keyboard rejecting LED
+reports can still be used for typing.
+
+Press either Windows/Super key to return directly to the fOS home screen,
+including from Settings, the updater screen (while idle), Storage Manager and
+apps. The existing app Menu/unload path runs `app.close` and cleanup. A folder
+draft or delete confirmation is cancelled without performing a file operation.
+Holding Super does not repeat the action. Super is inactive when the keyboard
+is disabled, while the display is suspended or when OTA/USB storage blocks input.
+German umlauts, ß, accented Latin characters and currency signs have bitmap
+fallback glyphs in the bundled 14/16/20/24/26/28/40 px Montserrat fonts. Original
+ASCII, symbols and kerning are unchanged. UTF-8 is inserted using LVGL's normal
+textarea APIs, so field length/accepted-character constraints and value-change
+events are preserved. No keystrokes or passwords are logged.
+
+The first implementation supports one directly connected keyboard exposing a
+USB HID boot-keyboard interface (including a composite device with such an
+interface). Report-only/NKRO-only devices, hubs, keyboard backlight, multimedia shortcuts,
+other global keyboard navigation, dead-key accent
+composition and clipboard shortcuts are not implemented. Accents printed on
+individual keys can be entered directly; dead-key accents are spacing characters.
+
+### Shared USB-A port: host versus storage
+
+The existing SD-as-USB-drive mode uses the same native HS USB controller as
+the keyboard. ESP-IDF 5.5.5 on P4 and this Arduino core must not run both roles
+on that controller simultaneously. The UI prevents enabling both modes.
+When changing between a USB role that has already initialized and the other
+role, fOS saves the requested setting, displays a restart-required message and
+waits for the user to restart the display. This deliberately avoids forcing a
+restart with unsaved app data or calling TinyUSB against an active host PHY.
+After a clean boot with neither role initialized, enabling Keyboard starts
+host mode without a reboot. Turning it off disables input immediately.
+
+Serial diagnostics (through USB TO UART):
+
+```text
+[USB-KB] Native USB-A host started; waiting for a boot keyboard.
+[USB-KB] Boot-protocol keyboard ready.
+[USB-KB] Keyboard released.
+```
+
+If a keyboard is enumerated but has no boot interface, the log reports this.
+If USB host installation fails, the switch is reset and fOS displays a message.
+Host tasks and report queues never call LVGL; UI changes run in the Arduino loop.
+Input is suppressed during display suspension, OTA, USB storage and when there is
+no valid, visible focused text field.
+
+Validation: `python3 tools/tests/p4_usb_keyboard/build.py` exercises mapping,
+USB configuration parsing, input reports via mocked USB/NVS and actual LVGL 9.2.2,
+UTF-8, repeat, disable, focus and glyph coverage. Hardware enumeration, real
+USB transfers, available RAM and the complete Arduino firmware build remain
+unverified. See [ESP-IDF USB Host API (5.5)](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32p4/api-reference/peripherals/usb_host.html).
+
 ## USB storage of the microSD card
 
 In **Settings > Connections**, change **USBStorageSwitch** and press the existing
 **Save connections** button (`SaveWifiConnection`). It saves the USB setting in
 NVS even if Wi-Fi is disabled, no network is selected or no SD card is present.
-Default is off. The setting is restored at startup.
+Default is off. The setting is restored at startup. The USB keyboard must be off; if its host has already started in this boot, restart after saving the USB storage setting.
 
 Arduino options: **USB-OTG (TinyUSB)**, **MSC On Boot disabled**, CDC On Boot
 disabled, upload through **USB TO UART**. Core 3.3.12 selects the P4's **native

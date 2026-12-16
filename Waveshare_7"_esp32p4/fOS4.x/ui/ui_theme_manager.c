@@ -5,6 +5,13 @@
 
 #include "ui.h"
 
+// LVGL 9.6 renamed lv_obj_is_valid() to lv_obj_is_in_widget_tree() (the old name is only a compatibility macro)
+#if LVGL_VERSION_MAJOR > 9 || (LVGL_VERSION_MAJOR == 9 && LVGL_VERSION_MINOR >= 6)
+    #define _ui_obj_is_valid lv_obj_is_in_widget_tree
+#else
+    #define _ui_obj_is_valid lv_obj_is_valid
+#endif
+
 _ui_local_style_t* _ui_local_styles;
 uint32_t _ui_local_style_count = 0;
 
@@ -137,11 +144,11 @@ _ui_local_style_property_setting_t* _ui_local_style_property_setting_create
                     #if ( defined(LV_SQUARELINE_THEME__OBJECT_VALIDITY_CACHE) && LV_SQUARELINE_THEME__OBJECT_VALIDITY_CACHE )  //Not recommended inside explicit garbage collector.
                     if ( style_property_setting_p->validcheck_counter > 0 ) --style_property_setting_p->validcheck_counter; //avoids calling complex lv_obj_is_valid() many times
                     else { //check objects with expired positive vaidity check
-                        if ( lv_obj_is_valid( style_property_setting_p->object_p ) ) style_property_setting_p->validcheck_counter = LV_SQUARELINE_THEME__OBJECT_VALIDITY_CACHE;
+                        if ( _ui_obj_is_valid( style_property_setting_p->object_p ) ) style_property_setting_p->validcheck_counter = LV_SQUARELINE_THEME__OBJECT_VALIDITY_CACHE;
                         else style_property_setting_p->object_p = NULL; //free up an entry of a deleted widget
                     }
                     #else  //this is the recommended variant inside explicit garbage collector:
-                    if ( !lv_obj_is_valid( style_property_setting_p->object_p ) ) style_property_setting_p->object_p = NULL; //free up an entry of a deleted widget
+                    if ( !_ui_obj_is_valid( style_property_setting_p->object_p ) ) style_property_setting_p->object_p = NULL; //free up an entry of a deleted widget
                     #endif
                 }
                 if (style_property_setting_p->next_p != NULL) style_property_setting_p = (_ui_local_style_property_setting_t*) style_property_setting_p->next_p; //get next item in linked-list for next round
@@ -161,14 +168,14 @@ _ui_local_style_property_setting_t* _ui_local_style_property_setting_create
                     #if ( defined(LV_SQUARELINE_THEME__OBJECT_VALIDITY_CACHE) && LV_SQUARELINE_THEME__OBJECT_VALIDITY_CACHE )  //for slow hardware, adding this and setting to 5..10 in lv_conf.h might make it faster
                     if ( style_property_setting_p->validcheck_counter > 0 ) --style_property_setting_p->validcheck_counter; //avoids calling complex lv_obj_is_valid() many times
                     else { //check objects with expired positive vaidity check
-                        if ( lv_obj_is_valid( style_property_setting_p->object_p ) ) style_property_setting_p->validcheck_counter = LV_SQUARELINE_THEME__OBJECT_VALIDITY_CACHE;
+                        if ( _ui_obj_is_valid( style_property_setting_p->object_p ) ) style_property_setting_p->validcheck_counter = LV_SQUARELINE_THEME__OBJECT_VALIDITY_CACHE;
                         else { //free up an entry of a deleted widget
                             style_property_setting_p->object_p = NULL;
                             empty_style_property_setting_p = style_property_setting_p;
                         }
                     }
                     #else
-                    if ( !lv_obj_is_valid( style_property_setting_p->object_p ) ) { //free up an entry of a deleted widget
+                    if ( !_ui_obj_is_valid( style_property_setting_p->object_p ) ) { //free up an entry of a deleted widget
                         style_property_setting_p->object_p = NULL;
                         empty_style_property_setting_p = style_property_setting_p;
                     }

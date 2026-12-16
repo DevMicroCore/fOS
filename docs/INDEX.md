@@ -13,6 +13,7 @@ Projekt-Hauptordner, sofern nicht anders angegeben.
 | Relative Oberflächen | [UI_LAYOUTS.md](UI_LAYOUTS.md) |
 | App-Rechte, Daten und Tastaturen | [APP_RUNTIME.md](APP_RUNTIME.md) |
 | Vorgebaute Firmware und beide Recoverys | [FIRMWARE_RECOVERY.md](FIRMWARE_RECOVERY.md) |
+| VS Code fScript extension | [VS_CODE_FSCRIPT.md](VS_CODE_FSCRIPT.md) |
 | fosc-/fosrun-Entwicklung | [FOSC_FOSRUN.md](FOSC_FOSRUN.md) |
 | Vollständiges fScript-Handbuch Deutsch | [FSCRIPT_FOSC_VM_HANDBUCH_DE.md](FSCRIPT_FOSC_VM_HANDBUCH_DE.md) |
 | Full fScript manual in English | [FSCRIPT_FOSC_VM_MANUAL_EN.md](FSCRIPT_FOSC_VM_MANUAL_EN.md) |
@@ -23,3 +24,5 @@ Projekt-Hauptordner, sofern nicht anders angegeben.
 | Lizenzen | [LICENSES.md](LICENSES.md) |
 
 Die beiden Handbücher wurden am 21.10.2026 mit fosc 0.14.0 und Bytecode 1.8 abgeglichen. Eine vollständige, kompilierte Beispiel-App liegt unter [examples/counter](examples/counter/main.fscript).
+
+- [Photos, camera and image APIs](PHOTOS.md)

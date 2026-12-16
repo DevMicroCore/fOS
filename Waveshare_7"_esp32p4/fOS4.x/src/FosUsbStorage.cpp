@@ -22,7 +22,7 @@ Preferences prefs;
 SemaphoreHandle_t ioMutex;
 FosUsbStorageHooks hooks{};
 std::atomic<bool> enabled{false}, connected{false}, ejected{false}, rawReady{false};
-bool initialized, attached, geometryReady;
+bool initialized, attached, geometryReady, controllerUsed;
 uint32_t sectorCount;
 
 void usbEvent(void *, esp_event_base_t base, int32_t event, void *) {
@@ -77,6 +77,7 @@ bool attach() {
     USB.productName("fOS SD Card");
     USB.manufacturerName("DevMicroCore");
     USB.onEvent(usbEvent);
+    controllerUsed = true; // even a failed USB.begin may have acquired the PHY
     if (!USB.begin()) return false;
     initialized = true;
   }
@@ -146,3 +147,5 @@ void fos_usb_storage_poll() {
   msc.mediaPresent(true);
   Serial.println("[USB] Computer owns SD card; fOS file access paused.");
 }
+
+bool fos_usb_storage_controller_used() { return controllerUsed; }

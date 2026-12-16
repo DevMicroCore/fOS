@@ -1,0 +1,69 @@
+{
+  "name": "fOS fScript",
+  "scopeName": "source.fscript",
+  "patterns": [
+    {
+      "name": "comment.block.fscript",
+      "begin": "/\\*",
+      "end": "\\*/"
+    },
+    {
+      "name": "comment.line.double-dash.fscript",
+      "match": "--.*$"
+    },
+    {
+      "name": "comment.line.double-slash.fscript",
+      "match": "//.*$"
+    },
+    {
+      "name": "string.quoted.double.fscript",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.fscript",
+          "match": "\\\\[nrt\\\\\"\\']"
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.single.fscript",
+      "begin": "'",
+      "end": "'",
+      "patterns": [
+        {
+          "name": "constant.character.escape.fscript",
+          "match": "\\\\[nrt\\\\\"']"
+        }
+      ]
+    },
+    {
+      "name": "keyword.control.fscript",
+      "match": "\\b(?:var|function|return|if|then|else|elseif|end|while|for|to|step|break|continue|on)\\b"
+    },
+    {
+      "name": "keyword.operator.word.fscript",
+      "match": "\\b(?:and|or|not)\\b"
+    },
+    {
+      "name": "constant.language.fscript",
+      "match": "\\b(?:true|false|nil)\\b"
+    },
+    {
+      "name": "entity.name.function.fscript",
+      "match": "\\b(?<=function\\s)[A-Za-z_][A-Za-z_0-9]*"
+    },
+    {
+      "name": "support.function.builtin.fscript",
+      "match": "\\b(?:[A-Za-z_][A-Za-z0-9_]*\\.)?[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()"
+    },
+    {
+      "name": "constant.numeric.fscript",
+      "match": "\\b(?:\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)\\b"
+    },
+    {
+      "name": "keyword.operator.fscript",
+      "match": "==|!=|<=|>=|&&|\\|\\||[=+*/%<>!-]"
+    }
+  ]
+}

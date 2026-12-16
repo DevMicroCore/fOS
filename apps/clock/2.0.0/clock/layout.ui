@@ -1,0 +1,24 @@
+# Clock 4.2.0: percentages refer to the parent content area. Exactly one layout for both displays.
+# Native Clock dimensions (800x480) are transposed to percentages, retaining its dark theme.
+type=tabview;id=tabs_clock;x=0%;y=0%;w=100%;h=100%;tab_height=13.541667%;font=24;bg=0x050C14;scrollable=false
+# Current Time + calendar (the calendar's header arrows navigate months natively).
+type=tab;id=tab_current;parent=tabs_clock;text=Current Time;bg=0x050C14;scrollable=false
+type=label;id=lbl_current;parent=tab_current;x=20%;y=12%;w=60%;h=15%;text=00:00:00;font=40;fg=0xF2F3F6;align=center;scrollable=false
+type=calendar;id=cal_month;parent=tab_current;x=2.6875%;y=29%;w=94.625%;h=64.34%;bg=0x2A2A39;fg=0xE6E9EF;radius=14;border=0;scrollable=false
+# Stopwatch: same two-button layout and running/pause/reset semantics as original.
+type=tab;id=tab_stopwatch;parent=tabs_clock;text=Stopwatch;bg=0x050C14;scrollable=false
+type=label;id=lbl_watch;parent=tab_stopwatch;x=20%;y=12%;w=60%;h=15%;text=00:00:00;font=40;fg=0xF2F3F6;align=center;scrollable=false
+type=button;id=btn_watch_reset;parent=tab_stopwatch;x=25.375%;y=44%;w=23.875%;h=12%;text=Reset;font=24;bg=theme;fg=0x000000;radius=7;border=0;native_style=true;scrollable=false
+type=button;id=btn_watch_toggle;parent=tab_stopwatch;x=50.875%;y=44%;w=23.875%;h=12%;text=>;font=24;bg=theme;fg=0x000000;radius=7;border=0;native_style=true;scrollable=false
+# Countdown: 00..99 hours, 00..59 minutes/seconds, initial value 00:01:00.
+type=tab;id=tab_timer;parent=tabs_clock;text=Timer;bg=0x050C14;scrollable=false
+type=label;id=lbl_remaining;parent=tab_timer;x=20%;y=3.86%;w=60%;h=15%;text=00:01:00;font=40;fg=0xF2F3F6;align=center;scrollable=false
+type=panel;id=panel_timer;parent=tab_timer;x=3.75%;y=17.35%;w=92.5%;h=40.96%;bg=0x2A2A39;radius=16;border=0;pad=0;scrollable=false
+type=roller;id=roller_hours;parent=panel_timer;x=12.3649%;y=12.35%;w=15.54%;h=70.59%;text=00;font=24;rows=3;native_style=true;scrollable=false
+type=roller;id=roller_minutes;parent=panel_timer;x=42.0946%;y=12.35%;w=15.54%;h=70.59%;text=00;font=24;rows=3;native_style=true;scrollable=false
+type=roller;id=roller_seconds;parent=panel_timer;x=71.8243%;y=12.35%;w=15.54%;h=70.59%;text=00;font=24;rows=3;native_style=true;scrollable=false
+type=label;id=lbl_h;parent=panel_timer;x=12.36%;y=82%;w=15.54%;h=14.5%;text=h;font=20;fg=0x8FA4B8;align=center;scrollable=false
+type=label;id=lbl_m;parent=panel_timer;x=42.09%;y=82%;w=15.54%;h=14.5%;text=m;font=20;fg=0x8FA4B8;align=center;scrollable=false
+type=label;id=lbl_s;parent=panel_timer;x=71.82%;y=82%;w=15.54%;h=14.5%;text=s;font=20;fg=0x8FA4B8;align=center;scrollable=false
+type=button;id=btn_timer_toggle;parent=tab_timer;x=24%;y=84.58%;w=25%;h=12%;text=Start;font=24;bg=theme;fg=0x000000;radius=7;border=0;native_style=true;scrollable=false
+type=button;id=btn_timer_reset;parent=tab_timer;x=51%;y=84.58%;w=25%;h=12%;text=Reset;font=24;bg=0x3A4252;fg=0xFFFFFF;radius=7;border=0;scrollable=false

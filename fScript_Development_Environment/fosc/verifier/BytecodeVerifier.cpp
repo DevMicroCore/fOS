@@ -43,7 +43,7 @@ bool validProperty(std::uint8_t value)
 bool validMethod(std::uint8_t value)
 {
   return value >= static_cast<std::uint8_t>(fapp::UiMethod::Clear) &&
-         value <= static_cast<std::uint8_t>(fapp::UiMethod::LoadPairs);
+         value <= static_cast<std::uint8_t>(fapp::UiMethod::CameraClose);
 }
 
 bool validNative(std::uint8_t value, std::uint8_t arity)
@@ -51,6 +51,10 @@ bool validNative(std::uint8_t value, std::uint8_t arity)
   fapp::NativeFunction function = static_cast<fapp::NativeFunction>(value);
   std::uint8_t expected = 0;
   switch (function) {
+    case fapp::NativeFunction::DeviceModel: expected = 0; break;
+    case fapp::NativeFunction::FileCount: expected = 2; break;
+    case fapp::NativeFunction::FileAt: expected = 3; break;
+    case fapp::NativeFunction::FileMkdir: expected = 1; break;
     case fapp::NativeFunction::HttpGet: expected = 1; break;
     case fapp::NativeFunction::HttpStatus: expected = 0; break;
     case fapp::NativeFunction::HttpJson: expected = 1; break;
@@ -69,6 +73,13 @@ bool validNative(std::uint8_t value, std::uint8_t arity)
     case fapp::NativeFunction::AudioDuration: expected = 0; break;
     case fapp::NativeFunction::AudioSeek: expected = 1; break;
     case fapp::NativeFunction::FilePairValue: expected = 3; break;
+    case fapp::NativeFunction::TimeHms:
+    case fapp::NativeFunction::TimeYear:
+    case fapp::NativeFunction::TimeMonth:
+    case fapp::NativeFunction::TimeDay:
+    case fapp::NativeFunction::TimeMillis: expected = 0; break;
+    case fapp::NativeFunction::TimeElapsed:
+    case fapp::NativeFunction::TimeFormatHms: expected = 1; break;
     case fapp::NativeFunction::WifiStatus: expected = 0; break;
     case fapp::NativeFunction::SystemRestart: expected = 0; break;
     case fapp::NativeFunction::TimerStart: expected = 1; break;
@@ -216,11 +227,14 @@ bool decodeFunction(
         }
         std::uint8_t expectedArguments = 0;
         if (method == static_cast<std::uint8_t>(fapp::UiMethod::LoadFile) ||
-            method == static_cast<std::uint8_t>(fapp::UiMethod::SaveFile)) expectedArguments = 1;
+            method == static_cast<std::uint8_t>(fapp::UiMethod::SaveFile) || method == static_cast<std::uint8_t>(fapp::UiMethod::LoadPhoto) || method == static_cast<std::uint8_t>(fapp::UiMethod::CameraSave)) expectedArguments = 1;
         else if (method == static_cast<std::uint8_t>(fapp::UiMethod::LoadDir) ||
                  method == static_cast<std::uint8_t>(fapp::UiMethod::SetRange) ||
-                 method == static_cast<std::uint8_t>(fapp::UiMethod::LoadPairs)) expectedArguments = 2;
-        else if (method == static_cast<std::uint8_t>(fapp::UiMethod::LoadDirFiltered)) expectedArguments = 3;
+                 method == static_cast<std::uint8_t>(fapp::UiMethod::LoadPairs) ||
+                 method == static_cast<std::uint8_t>(fapp::UiMethod::SetNumbers) ||
+                 method == static_cast<std::uint8_t>(fapp::UiMethod::SetDate)) expectedArguments = 2;
+        else if (method == static_cast<std::uint8_t>(fapp::UiMethod::LoadDirFiltered) ||
+                 method == static_cast<std::uint8_t>(fapp::UiMethod::SetToday)) expectedArguments = 3;
         else if (method == static_cast<std::uint8_t>(fapp::UiMethod::Pixel)) expectedArguments = 3;
         else if (method == static_cast<std::uint8_t>(fapp::UiMethod::Line)) expectedArguments = 6;
         else if (method == static_cast<std::uint8_t>(fapp::UiMethod::Rect)) expectedArguments = 6;

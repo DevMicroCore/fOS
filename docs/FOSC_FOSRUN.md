@@ -145,3 +145,7 @@ make test
 
 `--sd-root <directory>` provides read-only local SD fixtures. Audio is simulated,
 not decoded or played. See [Radio and audio APIs](FSCRIPT_RADIO_AUDIO.md).
+
+### Photos and device/image APIs
+
+Photos 1.0.0 adds a shared photo library and slideshow, with a Waveshare-only native CSI camera mode. See [Photos, permissions, API reference and validation](PHOTOS.md). Firmware rebuild required.

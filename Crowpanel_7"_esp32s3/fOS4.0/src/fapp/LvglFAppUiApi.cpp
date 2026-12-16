@@ -1,6 +1,9 @@
 #include "LvglFAppUiApi.h"
 #include "FAppPath.h"
 #include "FAppFilePairs.h"
+#if defined(ARDUINO_ARCH_ESP32)
+#include "FAppPhoto.h"
+#endif
 
 #include <new>
 #include <string>
@@ -11,7 +14,7 @@ enum UiProperty : uint8_t { Text = 1, Value = 2, Checked = 3, Hidden = 4, Enable
 enum UiMethod : uint8_t {
   Clear = 1, Focus = 2, Blur = 3, ScrollToTop = 4, ScrollToBottom = 5,
   LoadFile = 6, SaveFile = 7, Pixel = 8, Line = 9, Rect = 10, Circle = 11,
-  DrawText = 12, LoadDir = 13, SetRange = 14, LoadDirFiltered = 15, LoadPairs = 16
+  DrawText = 12, LoadDir = 13, SetRange = 14, LoadDirFiltered = 15, LoadPairs = 16, SetNumbers = 17, SetDate = 18, SetToday = 19, LoadPhoto = 20, CameraOpen = 21, CameraPreview = 22, CameraSave = 23, CameraClose = 24
 };
 
 bool integerArgument(const FAppValue * arguments, uint8_t index, int32_t * value)
@@ -227,6 +230,57 @@ bool LvglFAppUiApi::callMethod(
   lv_obj_t * object = registry_.resolve(objectId);
   const FAppUiObjectType type = registry_.objectType(objectId);
   if (object == nullptr) return false;
+  if (method >= LoadPhoto && method <= CameraClose) {
+    if (type != FAppUiObjectType::Canvas) return false;
+    const bool pathArg = method == LoadPhoto || method == CameraSave;
+    if (argumentCount != (pathArg ? 1 : 0) || (pathArg && (!arguments || arguments[0].type() != FAppValueType::String))) return false;
+    bool ok = false;
+    if (method == CameraPreview) {
+#if defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32P4)
+      *result = FAppValue::integer(fosCameraPreview(object));
+#else
+      *result = FAppValue::integer(-1);
+#endif
+      return true;
+    }
+#if defined(ARDUINO_ARCH_ESP32)
+    if (method == LoadPhoto) {
+      char path[256];
+      ok = resolveAppPath(arguments[0].asString(), path, sizeof(path), false) && FAppPhoto::load(*filesystem_, path, object);
+    }
+#endif
+    *result = FAppValue::boolean(ok); return true;
+  }
+  if (method == SetNumbers) {
+    if (type != FAppUiObjectType::Roller || argumentCount != 2 || arguments == nullptr ||
+        !arguments[0].isNumber() || !arguments[1].isNumber()) return false;
+    const int32_t first = arguments[0].asInteger(), last = arguments[1].asInteger();
+    if (first < 0 || last < first || last > 999 || last - first > 199) return false;
+    std::string options;
+    options.reserve(static_cast<size_t>(last - first + 1) * 4u);
+    for (int32_t v = first; v <= last; ++v) {
+      char formatted[8];
+      snprintf(formatted, sizeof(formatted), "%02ld", static_cast<long>(v));
+      if (v != first) options += '\n';
+      options += formatted;
+    }
+    lv_roller_set_options(object, options.c_str(), LV_ROLLER_MODE_NORMAL);
+    lv_roller_set_selected(object, 0, LV_ANIM_OFF);
+    *result = FAppValue::boolean(true);
+    return true;
+  }
+  if (method == SetDate || method == SetToday) {
+    if (type != FAppUiObjectType::Calendar || arguments == nullptr ||
+        argumentCount != (method == SetDate ? 2 : 3)) return false;
+    for (uint8_t i = 0; i < argumentCount; ++i) if (!arguments[i].isNumber()) return false;
+    const int32_t year = arguments[0].asInteger(), month = arguments[1].asInteger();
+    const int32_t day = method == SetToday ? arguments[2].asInteger() : 1;
+    if (year < 1900 || year > 2099 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+    if (method == SetDate) lv_calendar_set_showed_date(object, year, month);
+    else lv_calendar_set_today_date(object, year, month, day);
+    *result = FAppValue::boolean(true);
+    return true;
+  }
   if (method == SetRange) {
     if (type != FAppUiObjectType::Slider || argumentCount != 2 || arguments == nullptr ||
         arguments[0].type() != FAppValueType::Integer || arguments[1].type() != FAppValueType::Integer ||

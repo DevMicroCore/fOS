@@ -130,3 +130,7 @@ inline lv_obj_t *lv_event_get_target_obj(lv_event_t *event) { return lv_event_ge
 inline int lv_obj_send_event(lv_obj_t *object, lv_event_code_t code, void *parameter) { return lv_event_send(object, code, parameter); }
 struct lv_draw_buf_t { struct { int32_t w = 0; int32_t h = 0; } header; };
 inline lv_draw_buf_t *lv_canvas_get_draw_buf(lv_obj_t *) { return nullptr; }
+
+// Generic calendar fApp UI methods (not part of the existing host stub yet).
+inline void lv_calendar_set_showed_date(lv_obj_t *, uint32_t, uint32_t) {}
+inline void lv_calendar_set_today_date(lv_obj_t *, uint32_t, uint32_t, uint32_t) {}

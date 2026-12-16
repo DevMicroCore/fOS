@@ -130,53 +130,29 @@ Each application is stored inside:
 /apps/<app_name>/
 ```
 
-and must contain at least:
+and must contain a valid `app.json` manifest:
 
-```
-app.cfg
-```
-
-## app.cfg
-
-```
-name=Display Name
-icon=Optional Tile Icon
-type=ui|text|button|calculator|radio|clock|weather|email
-scrollable=true|false
-```
-
-Additional keys:
-
-### UI
-
-```
-layout=layout.ui
-fapp=main.fapp
+```json
+{
+  "id": "devmicro.example",
+  "name": "Display Name",
+  "version": "1.0.0",
+  "min_fos": "4.2.0",
+  "type": "ui",
+  "icon": "APP",
+  "layout": "layout.ui",
+  "executable": "main.fapp",
+  "scrollable": false,
+  "permissions": ["ui"]
+}
 ```
 
-`fapp` is optional. Existing UI apps without this entry continue to work. If
-omitted, the future executable defaults to `main.fapp`.
-
-### Text
-
-```
-content=content.txt
-```
-
-### Button
-
-```
-button_text=...
-button_message=...
-```
-
-### Clock
-
-No additional settings required.
-
-### Weather
-
-No additional settings required.
+UI-only apps may omit the bytecode file. Text-only apps may specify
+`"type": "text"`, `"content": "book.txt"` and `"scrollable": true`.
+The old `app.cfg` format is no longer supported. Existing appdata and slot
+assignments are not deleted. Native E-Mail is registered by the firmware and
+requires neither an app folder nor a manifest. See the fScript manual for all
+manifest fields and permissions.
 
 ---
 
@@ -292,11 +268,8 @@ Included examples:
 * button_demo
 * ebook_demo
 * ui_demo
-* calculator_demo
 * fscript_calculator
-* radio_demo
-* clock_demo
-* weather_demo
+* clock (fScript, ab fOS 4.2.0, mit /apps/clock/src/timer.mp3)
 * text
 
 Web radio example:
@@ -317,7 +290,7 @@ example app/music/webradio/webradio.txt
 
 ## Apps not visible
 
-* Ensure every app has a valid `app.cfg`.
+* Ensure every app has a valid `app.json`.
 * Store apps inside `/apps`.
 * Maximum of six apps are displayed.
 

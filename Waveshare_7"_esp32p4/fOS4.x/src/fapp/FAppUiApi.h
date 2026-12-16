@@ -11,7 +11,7 @@ enum class FAppPermission : uint8_t {
   StorageWrite = 1u << 2,
   Network = 1u << 3,
   Audio = 1u << 4,
-  SystemRestart = 1u << 5
+  SystemRestart = 1u << 5, Camera = 1u << 6
 };
 
 using FAppPermissions = uint8_t;

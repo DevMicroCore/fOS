@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "../core/FOSVersion.h"
 
@@ -114,6 +115,44 @@ bool FAppHttpApi::call(
         setError("file_write expects path and data strings"); return false;
       }
       return fileWrite(arguments[0].asString(), arguments[1].asString(), result);
+    case FAppNativeFunction::DeviceModel:
+      if (argumentCount != 0) return false;
+      *result = FAppValue::string("crowpanel-s3"); return true;
+    case FAppNativeFunction::FileCount:
+    case FAppNativeFunction::FileAt: {
+      const bool at = function == FAppNativeFunction::FileAt;
+      if (argumentCount != (at ? 3 : 2) || arguments[0].type() != FAppValueType::String ||
+          arguments[1].type() != FAppValueType::String || (at && (arguments[2].type() != FAppValueType::Integer || arguments[2].asInteger() < 0))) return false;
+      char path[256];
+      if (!resolveAppPath(arguments[0].asString(), path, sizeof(path))) return false;
+      *result = at ? FAppValue::string("") : FAppValue::integer(0);
+      fs::File dir = filesystem_->open(path, FILE_READ);
+      if (!dir || !dir.isDirectory()) return true;
+      int32_t count = 0;
+      for (fs::File entry = dir.openNextFile(); entry; entry = dir.openNextFile()) {
+        const char *name = entry.name();
+        const char *slash = name ? strrchr(name, '/') : nullptr;
+        if (slash) name = slash + 1;
+        if (name && *name && *name != '.' && !entry.isDirectory() &&
+            strlen(path) + strlen(name) + 2 < 256 && !strchr(name, '\n') && !strchr(name, '\r') &&
+            FAppFilePairs::matchesExtension(name, arguments[1].asString())) {
+          if (at && count == arguments[2].asInteger()) { *result = FAppValue::string(name); entry.close(); break; }
+          ++count;
+        }
+        entry.close();
+      }
+      dir.close();
+      if (!at) *result = FAppValue::integer(count);
+      return true;
+    }
+    case FAppNativeFunction::FileMkdir: {
+      if (argumentCount != 1 || arguments[0].type() != FAppValueType::String) return false;
+      char path[256];
+      if (!resolveAppPath(arguments[0].asString(), path, sizeof(path), true)) return false;
+      bool ok = filesystem_->mkdir(path);
+      if (!ok) { fs::File dir = filesystem_->open(path, FILE_READ); ok = dir && dir.isDirectory(); }
+      *result = FAppValue::boolean(ok); return true;
+    }
     case FAppNativeFunction::FileList:
       if (argumentCount != 1 || arguments[0].type() != FAppValueType::String) {
         setError("file_list expects one path string"); return false;
@@ -158,6 +197,56 @@ bool FAppHttpApi::call(
       }
       if (audioControlCallback_ == nullptr) { setError("audio control unavailable"); return false; }
       return audioControlCallback_(function, arguments, argumentCount, result);
+    }
+    // General purpose local-time and monotonic-clock fScript APIs.
+    // The 31-bit millisecond ring keeps all results representable as FApp integers.
+    // time_elapsed() is wrap-safe for intervals shorter than 24 days.
+    case FAppNativeFunction::TimeMillis:
+      if (argumentCount != 0) { setError("time_millis takes no arguments"); return false; }
+      *result = FAppValue::integer(static_cast<int32_t>(millis() & 0x7FFFFFFFu));
+      return true;
+    case FAppNativeFunction::TimeElapsed:
+      if (argumentCount != 1 || arguments[0].type() != FAppValueType::Integer ||
+          arguments[0].asInteger() < 0) { setError("time_elapsed needs a nonnegative timestamp"); return false; }
+      *result = FAppValue::integer(static_cast<int32_t>(
+        ((millis() & 0x7FFFFFFFu) - static_cast<uint32_t>(arguments[0].asInteger())) & 0x7FFFFFFFu));
+      return true;
+    case FAppNativeFunction::TimeFormatHms: {
+      if (argumentCount != 1 || arguments[0].type() != FAppValueType::Integer) {
+        setError("time_format_hms expects integer seconds"); return false;
+      }
+      uint32_t seconds = arguments[0].asInteger() > 0 ? static_cast<uint32_t>(arguments[0].asInteger()) : 0;
+      if (seconds > 359999u) seconds = 359999u;
+      char output[16];
+      snprintf(output, sizeof(output), "%02lu:%02lu:%02lu",
+        static_cast<unsigned long>(seconds / 3600u),
+        static_cast<unsigned long>((seconds / 60u) % 60u),
+        static_cast<unsigned long>(seconds % 60u));
+      *result = FAppValue::string(output);
+      return true;
+    }
+    case FAppNativeFunction::TimeHms:
+    case FAppNativeFunction::TimeYear:
+    case FAppNativeFunction::TimeMonth:
+    case FAppNativeFunction::TimeDay: {
+      if (argumentCount != 0) { setError("local time expects no arguments"); return false; }
+      const time_t current = time(nullptr);
+      // NTP/RTC not set: use the same validity threshold as the built-in clock.
+      if (current <= static_cast<time_t>(1609459200)) {
+        *result = function == FAppNativeFunction::TimeHms ? FAppValue::string("00:00:00") : FAppValue::integer(0);
+        return true;
+      }
+      struct tm local{};
+      if (localtime_r(&current, &local) == nullptr) { setError("localtime failed"); return false; }
+      if (function == FAppNativeFunction::TimeYear) *result = FAppValue::integer(local.tm_year + 1900);
+      else if (function == FAppNativeFunction::TimeMonth) *result = FAppValue::integer(local.tm_mon + 1);
+      else if (function == FAppNativeFunction::TimeDay) *result = FAppValue::integer(local.tm_mday);
+      else {
+        char output[16];
+        snprintf(output, sizeof(output), "%02d:%02d:%02d", local.tm_hour, local.tm_min, local.tm_sec);
+        *result = FAppValue::string(output);
+      }
+      return true;
     }
     case FAppNativeFunction::WifiStatus:
       if (argumentCount != 0) { setError("wifi_status expects no arguments"); return false; }

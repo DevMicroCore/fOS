@@ -1,0 +1,26 @@
+{
+  "name": "fOS UI layout",
+  "scopeName": "source.fscript-ui",
+  "patterns": [
+    {
+      "name": "comment.line.number-sign.fscript-ui",
+      "match": "^\\s*#.*$"
+    },
+    {
+      "name": "entity.other.attribute-name.fscript-ui",
+      "match": "\\b(?:type|id|parent|text|x|y|w|h|bg|fg|font|align|hidden|enabled|scrollable|clickable|one_line|max_length|placeholder|rows|radius|border|pad|native_style|styleless|tab_height|target|min|max|value|checked|selected|options)(?=\\s*=)"
+    },
+    {
+      "name": "constant.numeric.fscript-ui",
+      "match": "\\b(?:\\d+(?:\\.\\d+)?%?|0x[0-9A-Fa-f]+)\\b"
+    },
+    {
+      "name": "constant.language.fscript-ui",
+      "match": "\\b(?:true|false|theme|left|right|center)\\b"
+    },
+    {
+      "name": "keyword.operator.fscript-ui",
+      "match": "[;=]"
+    }
+  ]
+}

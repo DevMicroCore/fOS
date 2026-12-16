@@ -87,7 +87,6 @@ Empfohlener Aufbau:
 ```text
 /apps/wetter/
 ├── app.json
-├── app.cfg          # optionaler Legacy-Fallback
 ├── layout.ui
 ├── main.fscript     # Quellcode; für fOS nicht zwingend erforderlich
 ├── main.fapp        # kompilierter Bytecode
@@ -122,17 +121,16 @@ fOS liest bis zu **40** direkte App-Unterordner aus `/apps` ein. Davon getrennt 
 | `min_fos` | nein | Kleinste erlaubte fOS-Version |
 | `type` | nein | Für fScript-Apps `ui`; Standard ist `ui` |
 | `icon` | nein | Kurzer Launchertext |
+| `content` | nein | Textdatei; Standard `content.txt` |
 | `layout` | nein | UI-Datei; Standard `layout.ui` |
 | `executable` | nein | Bytecode; Standard `main.fapp` |
 | `scrollable` | nein | Vertikales Scrollen des App-Containers |
 | `permissions` | nein | Explizite Fähigkeiten der App |
 
-Das Manifest darf höchstens 4096 Byte groß sein. `layout` und `executable`
-müssen einfache Dateinamen ohne `/`, `\` oder `..` sein. Ist ein vorhandenes
-Manifest ungültig, startet fOS die App nicht. Fehlt es, kann `app.cfg` als
-Legacy-Metadatei verwendet werden.
+Das Manifest darf höchstens 4096 Byte groß sein. `content`, `layout` und `executable`
+müssen einfache Dateinamen ohne `/`, `\` oder `..` sein. Fehlt das Manifest oder ist es ungültig, startet fOS die App nicht. Nur `app.json` wird unterstützt.
 
-`id`, `name`, `layout` und `executable` sind auf je 64 Byte begrenzt;
+`id`, `name`, `content`, `layout` und `executable` sind auf je 64 Byte begrenzt;
 `version`, `min_fos`, `type` und `icon` auf je 16 Byte. Sobald ein
 `permissions`-Array vorhanden ist, ersetzt es die Standardberechtigung. Eine
 App mit Oberfläche muss `"ui"` daher ausdrücklich in dieses Array aufnehmen.
@@ -163,20 +161,9 @@ Maximal 8 Ordnerfreigaben mit zusammen 512 Pfadbytes einschließlich Terminatore
 
 Datei- und UI-Lademethoden prüfen dieselben Ordnerrechte. Fehlende Rechte führen zu einem VM-Fehler oder bei UI-Dateimethoden zu `false`; `/system` wird bei Root-Auflistungen ausgelassen. Der App-Store erhält `appdata` bei Updates, eine ausdrückliche Deinstallation entfernt die App samt Daten. Einzelheiten: [APP_RUNTIME.md](APP_RUNTIME.md).
 
-### 3.3 Legacy-Datei `app.cfg`
+### 3.3 Migration
 
-```ini
-name=Meine App
-icon=APP
-type=ui
-layout=layout.ui
-fapp=main.fapp
-scrollable=false
-```
-
-Unterstützte Schlüssel sind `name`, `icon`, `content`, `layout`, `fapp`,
-`type`, `scrollable`, `button_text` und `button_message`. Für neue fScript-Apps
-ist `app.json` maßgeblich, weil nur dort Berechtigungen deklariert werden.
+`app.json` ist Pflicht. Alte Launcher-Metadaten nach JSON übertragen; `executable` ersetzt `fapp`. Reine UI-Apps und Textinhalte bleiben unterstützt. Die native E-Mail-App ist ohne SD-Manifest verfügbar.
 
 ## 4. `layout.ui`
 
@@ -637,6 +624,28 @@ var day = date_weekday("2026-08-04")  // "Tue"
 Erwartet wird `YYYY-MM-DD` ab 1970. Die Rückgabe ist `Sun`, `Mon`, `Tue`,
 `Wed`, `Thu`, `Fri` oder `Sat`.
 
+### 8.3.1 Uhrzeit und Zeitmessung (neu in 4.2.0)
+
+Die folgenden generischen Funktionen benötigen keine zusätzlichen Rechte:
+
+| Befehl | Rückgabe |
+| --- | --- |
+| `time_hms()` | Lokale Uhrzeit HH:MM:SS bzw. 00:00:00 |
+| `time_year()` | Jahr oder 0, wenn Uhrzeit ungültig |
+| `time_month()` | Monat 1–12 oder 0 |
+| `time_day()` | Tag 1–31 oder 0 |
+| `time_millis()` | Monotoner Millisekundenzähler modulo 2³¹ |
+| `time_elapsed(timestamp)` | Millisekunden seit Zeitstempel, überlaufsicher für Intervalle unter 24 Tagen |
+| `time_format_hms(seconds)` | Sekunden als HH:MM:SS (maximal 99:59:59) |
+
+Allgemeine UI-Elemente: `type=calendar` mit `.set_date(jahr, monat)`
+und `.set_today(jahr, monat, tag)` sowie `.set_numbers(von, bis)` für Roller
+mit bis zu 200 zweistellig formatierten Zahleneinträgen (0–999).
+Das Layout-Feld `rows=3` legt sichtbare Roller-Zeilen fest. Beide Boards
+unterstützen dieselben Funktionen. Sie werden von `apps/clock` genutzt.
+Der Alarmton dieser App liegt unter `./src/timer.mp3` und wird app-relativ
+über `audio_play("./src/timer.mp3")` abgespielt, nicht aus `/system`.
+
 ### 8.4 Dateien
 
 ```fscript
@@ -1028,12 +1037,19 @@ Native Funktions-IDs wurden bis Bytecode 1.8 nur ergänzt; bestehende IDs bleibe
 | 33 | `audio_duration` |
 | 34 | `audio_seek` |
 | 35 | `file_pair_value` |
+| 36 | `time_hms` |
+| 37 | `time_year` |
+| 38 | `time_month` |
+| 39 | `time_day` |
+| 40 | `time_millis` |
+| 41 | `time_elapsed` |
+| 42 | `time_format_hms` |
 
 ## 12. VM-System in fOS
 
 ### 12.1 Ladeweg
 
-1. fOS liest `app.cfg` als Fallback und danach `app.json` als maßgebliche Quelle.
+1. fOS liest und prüft das erforderliche `app.json`-Manifest.
 2. `layout.ui` wird erzeugt und die Registry mit numerischen Objekt-IDs gefüllt.
 3. `FAppLoader` prüft Dateipfad, Header, Version, Abschnittsbereiche,
    Mindest-fOS-Version und CRC streaming mit einem 256-Byte-Puffer.
@@ -1229,3 +1245,7 @@ abgeglichen. Weitere Anleitungen stehen im [Dokumentationsindex](INDEX.md).
 
 CrowPanel verwendet dieselbe fScript-API mit LVGL 8 statt LVGL 9.
 Die Hauptsketches erstellen das Layout und setzen die Board-spezifischen Größenlimits.
+
+### Fotos, Geräteerkennung und Kamera
+
+Neue allgemeine APIs: `device_model()`, `file_count(path, extensions)`, `file_at(path, extensions, index)`, `file_mkdir(path)`, `canvas.load_photo(path)`, `canvas.camera_open()`, `canvas.camera_preview()`, `canvas.camera_save(path)` und `canvas.camera_close()`. Kamerafunktionen benötigen die Manifestberechtigung `camera` und nutzen nur auf dem Waveshare die native CSI-Hardware. Die gemeinsame App Photos 1.0.0 speichert Bilder in `appdata`. Die vollständige englische [API-Referenz und Testanleitung](PHOTOS.md) enthält Formate, Rückgabewerte und Einschränkungen.

@@ -102,3 +102,46 @@ preparing deliberate backup sleep fails safely if AUTO does not latch.
 
 This only configures power switching; it does not measure battery capacity or
 prove retention. See RTC.md and issue #18988.
+
+## fOS 4.2.0 – Verbesserung der Zeitsicherung (15.11.2026)
+
+**Neustart ist nicht gleich Neustart:**
+
+- **Software-Reset / Watchdog / Reset-Taste bei weiterhin versorgter RTC:** fOS stellt UTC
+  anhand des zuletzt gesicherten Zeitankers und des weiterlaufenden RTC-Zählers
+  vor der WLAN-Verbindung wieder her. Der Anker im RTC-RAM wird nun jede Minute
+  aufgefrischt. Sobald eine gültige Systemzeit erkannt wird, wird bei Bedarf
+  auch ohne eingetroffenen SNTP-Callback ein NVS-Anker angelegt. Weitere
+  regelmäßige NVS-Schreibvorgänge erfolgen frühestens nach sechs Stunden;
+  ein neues NTP-Ereignis wird unabhängig davon sofort gesichert.
+- **Echter Kaltstart / Brownout mit funktionierender Batterie-Retention:**
+  Bisher wurde dieser Resettyp immer von der Wiederherstellung ausgeschlossen.
+  Jetzt wird ein **gültiger RTC-RAM-Anker zusammen mit einem dazu passenden,
+  weiterzählenden Hardware-RTC-Zähler** zur Wiederherstellung zugelassen. Das
+  wird als `battery-retained RTC RAM + running counter` protokolliert.
+- **Versorgungsverlust, bei dem die RTC stehen bleibt oder ihr RAM verloren
+  geht:** Ein gespeichertes Datum in NVS reicht **nicht** aus, um die
+  verstrichene stromlose Zeit zu berechnen. Deshalb erfolgt weiterhin kein
+  Rücksetzen auf eine scheinbar aktuelle, aber veraltete Uhrzeit. In diesem
+  Fall wird nach Einschalten ein neuer NTP-Abgleich benötigt.
+
+### Prüfen
+
+1. Einmal WLAN verbinden und auf `[RTC] NTP captured: ... NVS=OK` oder
+   `[RTC] Periodic time checkpoint: ... NVS=OK` warten.
+2. WLAN ausschalten und einen normalen Software-Neustart durchführen. Die
+   Meldung `[RTC] Restored before Wi-Fi` muss erscheinen und die Uhrzeit
+   ohne WLAN weiterlaufen.
+3. Separat den kontrollierten **BOOT-3-Sekunden-Batterietest** aus dem
+   oberen Abschnitt durchführen. Bei `reset=1`/`ESP_RST_POWERON` kann fOS
+   die Zeit nur dann wiederherstellen, wenn die tatsächliche RTC-Batterie-
+   Retention erfolgreich war.
+4. Falls es nicht funktioniert: die **vollständigen** `[RTC]`-Boot-Zeilen
+   (VBAT, Boot, Anchors, Cold reset, Restored/No retained) aufbewahren.
+
+**Hardware-Einschränkung:** Für ESP32-P4 Revision 1.3 gibt es einen offenen
+Bericht über fehlschlagende VBAT-Retention selbst bei vorbereiteter
+Schlafphase (espressif/esp-idf#18988). Die hier implementierte verbesserte
+Wiederherstellung kann diese Hardwareeinschränkung nicht beheben. Für eine
+zuverlässig batteriegepufferte Uhr bei erwiesenem RTC-Ausfall wäre ein
+externer RTC-Baustein nötig. Die Batterie wird von fOS nicht geladen.

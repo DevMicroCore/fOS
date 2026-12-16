@@ -12,8 +12,8 @@ SET(SOURCES components/ui_comp_button1.c
     components/ui_comp_hook.c
     ui_helpers.c
     ui_events.c
-    images/ui_img_15489117.c
-    images/ui_img_1837598647.c
+    images/ui_img_settings_125x125_png.c
+    images/ui_img_wi_fi_png.c
     images/ui_img_fos_256x256_png.c)
 
 add_library(ui ${SOURCES})

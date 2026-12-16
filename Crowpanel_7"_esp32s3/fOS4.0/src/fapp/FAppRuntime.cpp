@@ -66,8 +66,11 @@ bool nativePermissionGranted(FAppPermissions permissions, FAppNativeFunction fun
       return fappHasPermission(permissions, FAppPermission::Network);
     case FAppNativeFunction::FileRead:
     case FAppNativeFunction::FilePairValue:
+    case FAppNativeFunction::FileCount:
+    case FAppNativeFunction::FileAt:
     case FAppNativeFunction::FileList:
       return fappHasPermission(permissions, FAppPermission::StorageRead);
+    case FAppNativeFunction::FileMkdir:
     case FAppNativeFunction::FileWrite:
       return fappHasPermission(permissions, FAppPermission::StorageWrite);
     case FAppNativeFunction::AudioStream:
@@ -83,6 +86,14 @@ bool nativePermissionGranted(FAppPermissions permissions, FAppNativeFunction fun
       return fappHasPermission(permissions, FAppPermission::Audio);
     case FAppNativeFunction::SystemRestart:
       return fappHasPermission(permissions, FAppPermission::SystemRestart);
+    case FAppNativeFunction::DeviceModel:
+    case FAppNativeFunction::TimeHms:
+    case FAppNativeFunction::TimeYear:
+    case FAppNativeFunction::TimeMonth:
+    case FAppNativeFunction::TimeDay:
+    case FAppNativeFunction::TimeMillis:
+    case FAppNativeFunction::TimeElapsed:
+    case FAppNativeFunction::TimeFormatHms:
     case FAppNativeFunction::DateWeekday:
     case FAppNativeFunction::TimerStart:
     case FAppNativeFunction::SerialPrintf:
@@ -625,10 +636,13 @@ bool FAppRuntime::executeInstruction()
       const uint8_t count = bytes[3];
       if (count > stackSize_) { fault(FAppRuntimeError::StackUnderflow); return false; }
       if (!fappHasPermission(permissions_, FAppPermission::Ui)) { fault(FAppRuntimeError::PermissionDenied); return false; }
-      if ((bytes[2] == 6 || bytes[2] == 13 || bytes[2] == 15 || bytes[2] == 16) && !fappHasPermission(permissions_, FAppPermission::StorageRead)) {
+      if ((bytes[2] == 6 || bytes[2] == 13 || bytes[2] == 15 || bytes[2] == 16 || bytes[2] == 20) && !fappHasPermission(permissions_, FAppPermission::StorageRead)) {
         fault(FAppRuntimeError::PermissionDenied); return false;
       }
-      if (bytes[2] == 7 && !fappHasPermission(permissions_, FAppPermission::StorageWrite)) {
+      if ((bytes[2] >= 21 && bytes[2] <= 24) && !fappHasPermission(permissions_, FAppPermission::Camera)) {
+        fault(FAppRuntimeError::PermissionDenied); return false;
+      }
+      if ((bytes[2] == 7 || bytes[2] == 23) && !fappHasPermission(permissions_, FAppPermission::StorageWrite)) {
         fault(FAppRuntimeError::PermissionDenied); return false;
       }
       const FAppValue * arguments = count == 0 ? nullptr : &stack_[stackSize_ - count];

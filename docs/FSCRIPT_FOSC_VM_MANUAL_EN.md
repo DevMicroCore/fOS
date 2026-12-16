@@ -87,7 +87,6 @@ Recommended structure:
 ```text
 /apps/weather/
 ├── app.json
-├── app.cfg          # optional legacy fallback
 ├── layout.ui
 ├── main.fscript     # source; not required for execution on fOS
 ├── main.fapp        # compiled bytecode
@@ -122,17 +121,17 @@ fOS reads up to **40** direct app subdirectories of `/apps`. The **7** home/laun
 | `min_fos` | no | Oldest supported fOS version |
 | `type` | no | Use `ui` for fScript apps; default is `ui` |
 | `icon` | no | Short launcher text |
+| `content` | no | Text file; defaults to `content.txt` |
 | `layout` | no | UI file; defaults to `layout.ui` |
 | `executable` | no | Bytecode file; defaults to `main.fapp` |
 | `scrollable` | no | Enables vertical scrolling of the app container |
 | `permissions` | no | Explicit capabilities granted to the app |
 
-The manifest is limited to 4096 bytes. `layout` and `executable` must be plain
-filenames without `/`, `\` or `..`. fOS refuses to start an app when a present
-manifest is invalid. If no manifest exists, `app.cfg` can supply legacy
-metadata.
+The manifest is limited to 4096 bytes. `content`, `layout` and `executable` must be plain
+filenames without `/`, `\` or `..`. fOS refuses to start an app when its
+manifest is missing or invalid. `app.json` is the only supported app manifest.
 
-`id`, `name`, `layout` and `executable` are limited to 64 bytes each;
+`id`, `name`, `content`, `layout` and `executable` are limited to 64 bytes each;
 `version`, `min_fos`, `type` and `icon` to 16 bytes each. When a `permissions`
 array is present, it replaces the default permission. A UI app must therefore
 include `"ui"` explicitly in that array.
@@ -163,20 +162,9 @@ grants using 512 path bytes in total, including terminators.
 
 File APIs and UI loaders enforce the same folder grants. Missing permissions produce a VM error or `false` from UI file methods; root listings omit `/system`. Store updates preserve `appdata`; explicit uninstall removes the app and its data. Details: [APP_RUNTIME.md](APP_RUNTIME.md).
 
-### 3.3 Legacy `app.cfg`
+### 3.3 Migration
 
-```ini
-name=My App
-icon=APP
-type=ui
-layout=layout.ui
-fapp=main.fapp
-scrollable=false
-```
-
-Supported keys are `name`, `icon`, `content`, `layout`, `fapp`, `type`,
-`scrollable`, `button_text` and `button_message`. New fScript apps should use
-`app.json`, because capabilities can only be declared there.
+`app.json` is required. Convert old launcher metadata to JSON, using `executable` instead of `fapp`. UI-only apps and text content remain supported. Native E-Mail is always available without an SD manifest.
 
 ## 4. `layout.ui`
 
@@ -575,6 +563,13 @@ end
 | `audio_duration()` | Integer | `audio` | Local duration in seconds; 0 if unknown/inactive/stream |
 | `audio_seek(seconds)` | Boolean | `audio` | Integer 0–65535 seconds; active local file only |
 | `file_pair_value(path, separator, index)` | String | `storage.read` | Value of valid name/value row at index 0+; one-character separator |
+| `time_hms()` | String | — | Local time in HH:MM:SS; 00:00:00 if system time unavailable |
+| `time_year()` | Integer | — | Local calendar year or 0 |
+| `time_month()` | Integer | — | Local month (1..12) or 0 |
+| `time_day()` | Integer | — | Local day (1..31) or 0 |
+| `time_millis()` | Integer | — | Monotonic millisecond timestamp modulo 2^31 |
+| `time_elapsed(timestamp)` | Integer | — | Elapsed milliseconds in 31-bit ring; periods shorter than ~24 days |
+| `time_format_hms(seconds)` | String | — | Seconds to HH:MM:SS; clamped to 00:00:00..99:59:59 |
 
 `scope` means the folder grants in section 3.2. Pointer helpers are explained in section 6. Missing capabilities cause `permission denied` even where the native API could otherwise return `false`.
 
@@ -633,6 +628,28 @@ var day = date_weekday("2026-08-04")  // "Tue"
 
 The accepted form is `YYYY-MM-DD`, beginning with year 1970. The result is
 `Sun`, `Mon`, `Tue`, `Wed`, `Thu`, `Fri` or `Sat`.
+
+### 8.3.1 Local clock and stopwatch/time APIs (4.2.0)
+
+```fscript
+var month = time_month()
+var today = time_day()
+var previous = time_millis()
+var elapsed_ms = time_elapsed(previous)
+var display = time_format_hms(round(elapsed_ms / 1000.0))
+```
+
+All these functions are generic and require no special permissions.
+`time_elapsed()` is safe across the 31-bit rollover if the elapsed interval
+is below 2^31 milliseconds (approximately 24.85 days). The local time
+follows the system NTP/RTC clock, while elapsed time uses a monotonic counter.
+
+The generic calendar UI object (`type=calendar`) supports
+`calendar.set_date(year, month)` and `calendar.set_today(year, month, day)`;
+its arrow header navigates months. The generic `roller` supports
+`roller.set_numbers(first, last)` (0..999, at most 200 options), creating
+zero-padded two-digit numbers. A `rows=3` layout field controls the visible
+rows. All three methods are available on CrowPanel and Waveshare.
 
 ### 8.4 Files
 
@@ -1022,12 +1039,19 @@ Native function IDs were extended through bytecode 1.8 without renumbering exist
 | 33 | `audio_duration` |
 | 34 | `audio_seek` |
 | 35 | `file_pair_value` |
+| 36 | `time_hms` |
+| 37 | `time_year` |
+| 38 | `time_month` |
+| 39 | `time_day` |
+| 40 | `time_millis` |
+| 41 | `time_elapsed` |
+| 42 | `time_format_hms` |
 
 ## 12. The VM system in fOS
 
 ### 12.1 Load path
 
-1. fOS reads `app.cfg` as a fallback and then authoritative `app.json` data.
+1. fOS loads and validates the required `app.json` manifest.
 2. It creates `layout.ui` and fills the registry with numeric object IDs.
 3. `FAppLoader` validates paths, header, version, section ranges, minimum fOS
    version and CRC in a streaming 256-byte buffer.
@@ -1221,3 +1245,7 @@ and runtime sources. Further guides: [documentation index](INDEX.md).
 
 The CrowPanel uses the same script-facing API with LVGL 8 rather than LVGL 9.
 The main sketch supplies layout creation and board-specific geometry limits.
+
+### Photos and device/image APIs
+
+Photos 1.0.0 adds a shared photo library and slideshow, with a Waveshare-only native CSI camera mode. See [Photos, permissions, API reference and validation](PHOTOS.md). Firmware rebuild required.

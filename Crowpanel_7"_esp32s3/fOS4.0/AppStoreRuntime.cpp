@@ -343,31 +343,7 @@ bool extractJsonUnsigned(const String& json, const char * key, uint32_t * output
   return true;
 }
 
-bool extractConfigString(const String& config, const char * key, String * output)
-{
-  if (key == nullptr || output == nullptr) return false;
-  int cursor = 0;
-  while (cursor <= static_cast<int>(config.length())) {
-    int end = config.indexOf('\n', cursor);
-    if (end < 0) end = config.length();
-    String line = config.substring(cursor, end);
-    line.trim();
-    cursor = end + 1;
-    if (line.length() == 0 || line.startsWith("#")) continue;
-    const int separator = line.indexOf('=');
-    if (separator <= 0) continue;
-    String option = line.substring(0, separator);
-    option.trim();
-    option.toLowerCase();
-    if (option != key) continue;
-    String value = line.substring(separator + 1);
-    value.trim();
-    if (value.length() == 0) return false;
-    *output = value;
-    return true;
-  }
-  return false;
-}
+
 
 bool nextJsonObject(const String& json, int * cursor, String * object)
 {
@@ -663,43 +639,13 @@ bool saveAssignments()
   return true;
 }
 
-String readManifestVersion(const String& folderPath, String * displayName)
-{
-  const String path = folderPath + "/app.json";
-  if (!SD.exists(path)) return "0";
-  File file = SD.open(path, FILE_READ);
-  if (!file) return "0";
-  String json;
-  while (file.available() && json.length() < 4096) json += static_cast<char>(file.read());
-  file.close();
-  String value;
-  if (displayName != nullptr && extractJsonString(json, "name", &value) && value.length() > 0) {
-    *displayName = value;
-  }
-  if (!extractJsonString(json, "version", &value) || value.length() == 0) return "0";
-  return value;
-}
-
-String readLegacyAppConfig(const String& folderPath, String * displayName)
-{
-  const String path = folderPath + "/app.cfg";
-  if (!SD.exists(path)) return "0";
-  File file = SD.open(path, FILE_READ);
-  if (!file) return "0";
-  String config;
-  while (file.available() && config.length() < 4096) config += static_cast<char>(file.read());
-  file.close();
-  String value;
-  if (displayName != nullptr && extractConfigString(config, "name", &value)) {
-    *displayName = value;
-  }
-  if (!extractConfigString(config, "version", &value)) return "0";
-  return value;
-}
-
 void scanInstalledApps()
 {
-  gInstalledAppCount = 0;
+  // Native app is always available and uses the same stable folder ID as launcher slots.
+  gInstalledAppCount = 1;
+  gInstalledApps[0].folderName = "email";
+  gInstalledApps[0].displayName = "E-Mail";
+  gInstalledApps[0].version = FOSVersion::kString;
   File root = SD.open(APPSTORE_APPS_DIRECTORY);
   if (!root || !root.isDirectory()) {
     if (root) root.close();
@@ -709,13 +655,16 @@ void scanInstalledApps()
   while (entry && gInstalledAppCount < APPSTORE_MAX_INSTALLED_APPS) {
     if (entry.isDirectory()) {
       const String folder = basenameOf(String(entry.name()));
-      if (isSafePathPart(folder)) {
-        InstalledAppEntry& app = gInstalledApps[gInstalledAppCount++];
-        app.folderName = folder;
-        app.displayName = friendlyFolderName(folder);
-        const String appPath = String(APPSTORE_APPS_DIRECTORY) + "/" + folder;
-        app.version = readManifestVersion(appPath, &app.displayName);
-        if (app.version == "0") app.version = readLegacyAppConfig(appPath, &app.displayName);
+      if (isSafePathPart(folder) && !folder.equalsIgnoreCase("email")) {
+        FAppManifest manifest;
+        const String path = String(APPSTORE_APPS_DIRECTORY) + "/" + folder + "/app.json";
+        if (manifest.load(SD, path.c_str()) == FAppManifestStatus::Ready &&
+            strcmp(manifest.type(), "email") != 0) {
+          InstalledAppEntry& app = gInstalledApps[gInstalledAppCount++];
+          app.folderName = folder;
+          app.displayName = manifest.name();
+          app.version = manifest.version();
+        }
       }
     }
     entry.close();
@@ -783,13 +732,15 @@ bool parseIndexedStore(const String& indexUrl, const String& payload)
     String displayName;
     String sizeText;
     String remoteDirectory;
-    if (!tabField(line, 1, &folder) || !isSafePathPart(folder) ||
+    if (!tabField(line, 1, &folder) || !isSafePathPart(folder) || folder.equalsIgnoreCase("email") ||
         !tabField(line, 2, &version) ||
         !tabField(line, 3, &minimumFos) ||
         !tabField(line, 4, &displayName) ||
         !tabField(line, 5, &sizeText) ||
         !tabField(line, 6, &remoteDirectory) ||
         !isSafeRelativePath(remoteDirectory)) continue;
+
+    if (payload.indexOf("\nF\t" + folder + "\t" + version + "\tapp.json\t") < 0) continue;
 
     uint16_t major = 0;
     uint16_t minor = 0;
@@ -838,8 +789,6 @@ bool inspectRemoteDirectory(
 
   String manifestDownloadUrl;
   String manifestApiUrl;
-  String configDownloadUrl;
-  String configApiUrl;
   int cursor = 0;
   String object;
   while (nextJsonObject(payload, &cursor, &object)) {
@@ -855,38 +804,22 @@ bool inspectRemoteDirectory(
       if (name == "app.json") {
         extractJsonString(object, "download_url", &manifestDownloadUrl);
         extractJsonString(object, "url", &manifestApiUrl);
-      } else if (name == "app.cfg") {
-        extractJsonString(object, "download_url", &configDownloadUrl);
-        extractJsonString(object, "url", &configApiUrl);
       }
     }
   }
 
-  const bool useManifest = manifestDownloadUrl.length() > 0 || manifestApiUrl.length() > 0;
-  const String& metadataDownloadUrl = useManifest ? manifestDownloadUrl : configDownloadUrl;
-  const String& metadataApiUrl = useManifest ? manifestApiUrl : configApiUrl;
-  if (metadataDownloadUrl.length() > 0 || metadataApiUrl.length() > 0) {
-    String metadata;
-    if (!httpGetGithubFileText(metadataDownloadUrl, metadataApiUrl, &metadata)) {
-      Serial.printf("[APPSTORE] Metadata unavailable: %s\n", folderName.c_str());
-      return false;
-    }
-    String value;
-    if (useManifest) {
-      if (extractJsonString(metadata, "version", &value) && value.length() > 0) app->version = value;
-      if (extractJsonString(metadata, "name", &value) && value.length() > 0) app->displayName = value;
-      if (minimumFos != nullptr &&
-          extractJsonString(metadata, "min_fos", &value) && value.length() > 0) {
-        *minimumFos = value;
-      }
-    } else {
-      if (extractConfigString(metadata, "version", &value)) app->version = value;
-      if (extractConfigString(metadata, "name", &value)) app->displayName = value;
-      if (minimumFos != nullptr && extractConfigString(metadata, "min_fos", &value)) {
-        *minimumFos = value;
-      }
-    }
+  if (manifestDownloadUrl.length() == 0 && manifestApiUrl.length() == 0) return false;
+  String metadata;
+  if (!httpGetGithubFileText(manifestDownloadUrl, manifestApiUrl, &metadata)) {
+    Serial.printf("[APPSTORE] Metadata unavailable: %s\n", folderName.c_str());
+    return false;
   }
+  String value;
+  if (!extractJsonString(metadata, "version", &app->version) ||
+      !extractJsonString(metadata, "name", &app->displayName) || app->displayName.length() == 0 ||
+      !extractJsonString(metadata, "id", &value) || value.length() == 0) return false;
+  if (extractJsonString(metadata, "type", &value) && value == "email") return false;
+  if (minimumFos != nullptr && extractJsonString(metadata, "min_fos", &value)) *minimumFos = value;
 
   const int installed = installedIndexForFolder(folderName);
   app->installed = installed >= 0;
@@ -912,7 +845,7 @@ bool inspectVersionDirectory(
     String name;
     if (!extractJsonString(object, "type", &type) ||
         !extractJsonString(object, "name", &name)) continue;
-    if (type == "file" && (name == "app.json" || name == "app.cfg")) {
+    if (type == "file" && name == "app.json") {
       containsMetadata = true;
     } else if (type == "dir" && isSafePathPart(name)) {
       String entryUrl;
@@ -961,7 +894,7 @@ bool findNewestVersionBefore(
     String name;
     if (!extractJsonString(object, "type", &type) ||
         !extractJsonString(object, "name", &name)) continue;
-    if (type == "file" && (name == "app.json" || name == "app.cfg")) {
+    if (type == "file" && name == "app.json") {
       if (legacyFlatApp != nullptr) *legacyFlatApp = true;
       continue;
     }
@@ -1046,7 +979,7 @@ bool fetchStore(const String& configuredUrl)
     String name;
     String entryUrl;
     if (!extractJsonString(object, "type", &type) || type != "dir") continue;
-    if (!extractJsonString(object, "name", &name) || !isSafePathPart(name)) continue;
+    if (!extractJsonString(object, "name", &name) || !isSafePathPart(name) || name.equalsIgnoreCase("email")) continue;
     if (!extractJsonString(object, "url", &entryUrl) || entryUrl.length() == 0) continue;
     ++gRefreshFoldersScanned;
     Serial.printf("[APPSTORE] Inspecting %s ...\n", name.c_str());
@@ -1360,6 +1293,7 @@ bool downloadIndexedDirectory(const String& source, const String& destination, b
     if (!tabField(line, 1, &fileFolder) || fileFolder != folder ||
         !tabField(line, 2, &fileVersion) || fileVersion != version ||
         !tabField(line, 3, &relativeFile) || !isSafeRelativePath(relativeFile)) continue;
+    if (relativeFile.equalsIgnoreCase("app.cfg")) continue;
     if (updating && isAppDataPath(relativeFile)) continue;
     if (!ensureParentDirectories(destination, relativeFile)) return false;
 
@@ -1410,6 +1344,7 @@ bool downloadDirectory(const String& apiUrl, const String& destination, uint8_t 
     String name;
     if (!extractJsonString(object, "type", &type) || !extractJsonString(object, "name", &name)) continue;
     if (!isSafePathPart(name)) return false;
+    if (depth == 0 && type == "file" && name.equalsIgnoreCase("app.cfg")) continue;
     if (updating && depth == 0 && isAppDataPath(name)) continue;
     const String localPath = destination + "/" + name;
     if (type == "file") {
@@ -1491,7 +1426,11 @@ void appTransferTask(void *parameter)
     const bool downloaded = gAppTransferJob.apiUrl.startsWith(APPSTORE_INDEX_SOURCE_PREFIX)
       ? downloadIndexedDirectory(gAppTransferJob.apiUrl, temporary, gAppTransferJob.previouslyInstalled)
       : downloadDirectory(gAppTransferJob.apiUrl, temporary, 0, gAppTransferJob.previouslyInstalled);
-    if (!downloaded) {
+    FAppManifest manifest;
+    const bool validManifest = downloaded &&
+      manifest.load(SD, (temporary + "/app.json").c_str()) == FAppManifestStatus::Ready &&
+      strcmp(manifest.type(), "email") != 0;
+    if (!validManifest) {
       // A failed network transfer must never replace the installed app.
       removeRecursively(temporary);
       result = AppTransferState::DownloadFailed;
@@ -1852,7 +1791,7 @@ extern "C" void AppStoreDownloadApp(lv_event_t * event)
   int selected = lv_roller_get_selected(uic_AppDownloadRoller);
   if (selected < 0 || selected >= gRemoteAppCount) selected = 0;
   const RemoteAppEntry& app = gRemoteApps[selected];
-  if (!isSafePathPart(app.folderName)) {
+  if (!isSafePathPart(app.folderName) || app.folderName.equalsIgnoreCase("email")) {
     showStatus("Invalid app folder", lv_color_hex(0xFF8080));
     return;
   }
@@ -1939,6 +1878,7 @@ extern "C" void AppStoreDeleteApp(lv_event_t * event)
   int selected = lv_roller_get_selected(uic_AppDownloadRoller);
   if (selected < 0 || selected >= gRemoteAppCount) selected = 0;
   const RemoteAppEntry app = gRemoteApps[selected];
+  if (app.folderName.equalsIgnoreCase("email")) return;
   const String target = String(APPSTORE_APPS_DIRECTORY) + "/" + app.folderName;
   if (!app.installed || !SD.exists(target)) {
     showStatus("App is not installed", lv_color_hex(0xFFCC80));

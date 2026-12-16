@@ -23,6 +23,7 @@ class File {
   File openNextFile() { return File(); }
   const char * name() const { return ""; }
   std::size_t size() const { return data_ == nullptr ? 0 : data_->size(); }
+  std::size_t position() const { return position_; }
   bool seek(std::uint32_t position)
   {
     if (data_ == nullptr || position > data_->size()) return false;

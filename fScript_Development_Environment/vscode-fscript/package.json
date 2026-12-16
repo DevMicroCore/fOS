@@ -1,0 +1,162 @@
+{
+  "name": "fos-fscript",
+  "displayName": "fOS fScript 4.2 Tools",
+  "description": "fScript and fOS layout.ui highlighting, IntelliSense, hover, signatures, fosc build/check, and fosrun preview.",
+  "version": "0.4.2",
+  "publisher": "devmicrocore",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Other"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onLanguage:fscript",
+    "onLanguage:fscript-ui"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "fscript",
+        "aliases": [
+          "fScript",
+          "fOS fScript"
+        ],
+        "extensions": [
+          ".fscript"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "fscript-ui",
+        "aliases": [
+          "fOS UI Layout"
+        ],
+        "filenames": [
+          "layout.ui",
+          "main.ui"
+        ],
+        "extensions": [
+          ".ui"
+        ],
+        "configuration": "./ui-language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "fscript",
+        "scopeName": "source.fscript",
+        "path": "./syntaxes/fscript.tmLanguage.json"
+      },
+      {
+        "language": "fscript-ui",
+        "scopeName": "source.fscript-ui",
+        "path": "./syntaxes/fscript-ui.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "fscript",
+        "path": "./snippets/fscript.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "fscript.check",
+        "title": "fScript: Check Current App"
+      },
+      {
+        "command": "fscript.build",
+        "title": "fScript: Build Current App"
+      },
+      {
+        "command": "fscript.previewCrow",
+        "title": "fScript: Preview CrowPanel (800×480)"
+      },
+      {
+        "command": "fscript.previewWave",
+        "title": "fScript: Preview Waveshare (1024×600)"
+      },
+      {
+        "command": "fscript.verify",
+        "title": "fScript: Verify main.fapp"
+      },
+      {
+        "command": "fscript.configureCompiler",
+        "title": "fScript: Select fosc Executable"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "fscript.check",
+          "when": "editorLangId == fscript || editorLangId == fscript-ui"
+        },
+        {
+          "command": "fscript.build",
+          "when": "editorLangId == fscript || editorLangId == fscript-ui"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "fOS fScript",
+      "properties": {
+        "fscript.foscPath": {
+          "type": "string",
+          "default": "",
+          "description": "Absolute path to fosc (leave empty to auto-find in fScript_Development_Environment/fosc/build)."
+        },
+        "fscript.fosrunPath": {
+          "type": "string",
+          "default": "",
+          "description": "Absolute path to fosrun (leave empty to auto-find)."
+        },
+        "fscript.checkOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run fosc check on saved .fscript files."
+        },
+        "fscript.layoutFilename": {
+          "type": "string",
+          "default": "layout.ui",
+          "description": "Layout filename (falls back to main.ui)."
+        },
+        "fscript.previewPort": {
+          "type": "integer",
+          "default": 8765,
+          "minimum": 1024,
+          "maximum": 65535,
+          "description": "Port used by fosrun browser preview."
+        },
+        "fscript.previewOpenBrowser": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ask fosrun to open the preview in your browser."
+        }
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DevMicroCore/fOS"
+  },
+  "scripts": {
+    "test": "node tests/catalog.test.js && node tests/smoke.test.js"
+  },
+  "files": [
+    "src/**",
+    "snippets/**",
+    "syntaxes/**",
+    "language-configuration.json",
+    "ui-language-configuration.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dependencies": {},
+  "devDependencies": {}
+}

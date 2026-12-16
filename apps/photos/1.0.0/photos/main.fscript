@@ -1,0 +1,207 @@
+-- Shared Photos app. No platform-specific bytecode or native app.
+var model = ""
+var mode = 0
+var count = 0
+var index = 0
+var playing = false
+var last_slide = 0
+var camera_ready = false
+var camera_since = 0
+var capture_number = 0
+var camera_notice = ""
+
+function stop_slideshow()
+  playing = false
+  btn_slide.text = "Slideshow"
+end
+
+function show_photo()
+  if count == 0 then
+    photo.clear(527637)
+    lbl_status.text = "No photos. Copy JPG / BMP files to appdata."
+    lbl_count.text = "0 / 0"
+    btn_prev.enabled = false
+    btn_next.enabled = false
+    btn_slide.enabled = false
+    stop_slideshow()
+    return
+  end
+  var name = file_at("appdata", "jpg,jpeg,bmp", index)
+  lbl_count.text = text(index + 1) + " / " + text(count)
+  btn_prev.enabled = count > 1
+  btn_next.enabled = count > 1
+  btn_slide.enabled = count > 1
+  if name == "" then
+    photo.clear(527637)
+    lbl_status.text = "Photo missing. Press Refresh."
+  else
+    if photo.load_photo("appdata/" + name) then
+      lbl_status.text = name
+    else
+      lbl_status.text = "Cannot open: " + name
+    end
+  end
+end
+
+function refresh_gallery()
+  count = file_count("appdata", "jpg,jpeg,bmp")
+  if index >= count then
+    index = 0
+  end
+  show_photo()
+end
+
+function open_library()
+  if mode == 2 then
+    photo.camera_close()
+  end
+  mode = 1
+  stop_slideshow()
+  chooser.hidden = true
+  gallery_controls.hidden = false
+  camera_controls.hidden = true
+  lbl_mode.text = "PHOTO LIBRARY"
+  timer.start(500)
+  refresh_gallery()
+end
+
+function open_modes()
+  if mode == 2 then
+    photo.camera_close()
+  end
+  mode = 0
+  stop_slideshow()
+  chooser.hidden = false
+  timer.start(1000)
+end
+
+function start_camera()
+  if model != "waveshare-p4" then
+    return
+  end
+  mode = 2
+  stop_slideshow()
+  chooser.hidden = true
+  gallery_controls.hidden = true
+  camera_controls.hidden = false
+  lbl_mode.text = "LIVE CAMERA"
+  lbl_count.text = ""
+  photo.clear(527637)
+  btn_retry.hidden = true
+  btn_capture.enabled = false
+  camera_ready = false
+  camera_notice = ""
+  camera_since = time_millis()
+  if photo.camera_open() then
+    lbl_status.text = "Starting camera..."
+    timer.start(100)
+  else
+    lbl_status.text = "Camera unavailable. Check CSI / Arduino core, then Retry."
+    btn_retry.hidden = false
+    timer.start(1000)
+  end
+end
+
+function advance()
+  if count > 0 then
+    index = (index + 1) % count
+    show_photo()
+  end
+end
+
+on app.start
+  model = device_model()
+  file_mkdir("appdata")
+  if model == "waveshare-p4" then
+    btn_modes.hidden = false
+    open_modes()
+  else
+    open_library()
+  end
+end
+on btn_modes.click
+  if model == "waveshare-p4" then
+    open_modes()
+  end
+end
+on btn_choose_library.click
+  open_library()
+end
+on btn_choose_camera.click
+  start_camera()
+end
+on btn_library.click
+  open_library()
+end
+on btn_retry.click
+  start_camera()
+end
+on btn_prev.click
+  stop_slideshow()
+  if count > 0 then
+    index = (index + count - 1) % count
+    show_photo()
+  end
+end
+on btn_next.click
+  stop_slideshow()
+  advance()
+end
+on btn_refresh.click
+  stop_slideshow()
+  refresh_gallery()
+end
+on btn_slide.click
+  if playing then
+    stop_slideshow()
+  else
+    if count > 1 then
+      playing = true
+      last_slide = time_millis()
+      btn_slide.text = "Stop slideshow"
+    end
+  end
+end
+on btn_capture.click
+  if mode == 2 and camera_ready then
+    capture_number = capture_number + 1
+    var name = "Photo-" + text(time_year()) + "-" + text(time_month()) + "-" + text(time_day()) + "-" + text(time_millis()) + "-" + text(capture_number) + ".bmp"
+    if photo.camera_save("appdata/" + name) then
+      camera_notice = "Saved: " + name
+    else
+      camera_notice = "Save failed. Check SD card / free space."
+    end
+    lbl_status.text = camera_notice
+  end
+end
+on app.timer
+  if mode == 1 and playing then
+    if time_elapsed(last_slide) >= 5000 then
+      last_slide = time_millis()
+      advance()
+    end
+  end
+  if mode == 2 and btn_retry.hidden then
+    var status = photo.camera_preview()
+    if status == 1 then
+      camera_ready = true
+      btn_capture.enabled = true
+      if camera_notice == "" then
+        lbl_status.text = "Camera ready - tap Take photo"
+      end
+    else
+      if status < 0 or (camera_ready == false and time_elapsed(camera_since) >= 8000) then
+        photo.camera_close()
+        camera_ready = false
+        btn_capture.enabled = false
+        btn_retry.hidden = false
+        lbl_status.text = "No camera frames. Check CSI connection, then Retry."
+      end
+    end
+  end
+end
+on app.close
+  if model == "waveshare-p4" and mode == 2 then
+    photo.camera_close()
+  end
+end

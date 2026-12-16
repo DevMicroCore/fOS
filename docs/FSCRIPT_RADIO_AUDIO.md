@@ -6,7 +6,7 @@ Die App setzt fOS **4.1.0** voraus (`min_fos=4.1.0`, auch im fAPP-Header).
 Die App liegt unter `apps/radio/` und ist eine echte `type=ui`-fApp:
 `layout.ui` baut die Widgets, `main.fscript` enthält die Bedienlogik und
 `main.fapp` ist bereits kompiliert. Sie ruft keinen nativen Radio-Renderer auf.
-Die vorhandene fest eingebaute Radio-App bleibt zum Vergleich verfügbar.
+Seit der Bereinigung von fOS 4.2.0 gibt es keine zusätzliche fest eingebaute Radio-App mehr.
 
 ## Installation
 
@@ -15,7 +15,7 @@ Die vorhandene fest eingebaute Radio-App bleibt zum Vergleich verfügbar.
    nicht: ältere Firmware kennt die neuen APIs bzw. Bytecode 1.8 noch nicht.
 2. Den kompletten Ordner `apps/radio` nach `/apps/radio` auf die SD kopieren.
 3. Den Launcher neu laden bzw. fOS neu starten und die App **Radio** öffnen.
-   Die vorhandene `radio_demo` ist weiterhin die native Radio-App.
+   Der frühere native Eintrag `radio_demo` ist nicht mehr im Paket.
 
 Die gemeinsam genutzten Datenpfade bleiben exakt gleich:
 
@@ -60,7 +60,7 @@ Versteckte Dateien werden ausgelassen. Für die unterstützten Codecs gelten die
 Grenzen der installierten Audio-Bibliothek wie bei der nativen App.
 
 `>` startet die ausgewählte Datei bzw. den Sender. `||` beendet die Wiedergabe,
-wie in der eingebauten Radio-App; der nächste Start beginnt wieder am Anfang.
+wie in der früheren Radio-App; der nächste Start beginnt wieder am Anfang.
 Ein Tabwechsel allein beendet die laufende Wiedergabe nicht.
 Die Lautstärke ist 0–21 und übernimmt beim Öffnen den aktuellen Engine-Wert.
 Der Fortschritt wird alle 200 ms aktualisiert, solange der Regler nicht gedrückt ist.

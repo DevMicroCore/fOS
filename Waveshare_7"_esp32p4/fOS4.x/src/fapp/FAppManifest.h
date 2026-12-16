@@ -33,6 +33,7 @@ class FAppManifest {
   const char * minimumFos() const { return minimumFos_; }
   const char * type() const { return type_; }
   const char * icon() const { return icon_; }
+  const char * content() const { return content_; }
   const char * layout() const { return layout_; }
   const char * executable() const { return executable_; }
   bool scrollable() const { return scrollable_; }
@@ -55,6 +56,7 @@ class FAppManifest {
   char minimumFos_[17];
   char type_[17];
   char icon_[17];
+  char content_[65];
   char layout_[65];
   char executable_[65];
   bool scrollable_;

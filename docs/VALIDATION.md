@@ -1,3 +1,15 @@
+> **USB keyboard source update (02.12.2026):** `tools/tests/p4_usb_keyboard/build.py`
+> passed with the real bundled LVGL and mocked USB/NVS; `p4_lvgl9_host/build.py`,
+> `p4_platform/build.py` and `test_arduino_autoprototypes.py` also passed. No
+> full Arduino/ESP32-P4 build or physical USB keyboard test was possible.
+
+> **Aktuelle Bereinigung fOS 4.2.0 (15.11.2026):** Die nachfolgend dokumentierten
+> Arduino-Buildgrößen und native Radio-Renderer-Tests stammen aus einem älteren
+> Projektstand. Für die hier enthaltenen bereinigten Sketches wurde noch kein
+> vollständiger Board-Build und kein Hardwaretest durchgeführt. Die aktuellen
+> AppStore-/fScript-Tests und Quelltext-Regressionsprüfungen stehen in
+> `tools/tests/test_native_app_cleanup.py`.
+
 # Build- und Prüfnachweise
 
 Die Dokumentationsbereinigung ändert weder Firmware-/Compiler-Quellcode noch
@@ -63,3 +75,17 @@ werden im Ordner `fScript_Development_Environment/fosc` mit `make test` gestarte
   fosrun-/Browser-/Rechner-Smoke-Tests.
 - Kein neuer Board-Firmwarebuild und kein Hardwaretest erforderlich oder
   durchgeführt; nur Dokumentation und das neue Dokumentationsbeispiel geändert.
+
+## Additional source fix for 4.2.0 (15 November 2026): fApp launch stack
+
+- Addressed a reported Waveshare `loopTask` stack protection fault during
+  fScript launch by deferring LVGL callback work and moving large manifest and
+  layout scratch buffers to dynamically managed memory; P4 loop stack now 16 KiB.
+- Executed `ctest` in the host fosc build: **9/9 tests passed**.
+- Executed `test_appstore_appdata.py`, `test_appstore_async.py`,
+  `test_clock_fscript_420.py`, `test_native_app_cleanup.py`,
+  `test_crowpanel_ram_tls_fix.py` and `test_fapp_launch_stack.py`: passed.
+- Verified Clock bytecode and executed `fosrun` at 800×480 and 1024×600.
+- No full Arduino/ESP32 firmware compilation or Waveshare hardware test has
+  been completed for this stack-fix package. The original panic PC cannot be
+  symbolized without the matching ELF file.

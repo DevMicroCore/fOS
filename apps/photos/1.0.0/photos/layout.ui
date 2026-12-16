@@ -1,0 +1,28 @@
+# Photos: responsive dark gallery and camera, one reusable image canvas.
+type=panel;id=base;x=0%;y=0%;w=100%;h=100%;bg=0x101722;radius=0;border=0;pad=0;scrollable=false
+type=label;id=lbl_title;parent=base;x=3%;y=2%;w=36%;h=10%;text=Photos;font=24;fg=0xF5F7FA;scrollable=false
+type=label;id=lbl_mode;parent=base;x=42%;y=3%;w=35%;h=8%;text=PHOTO LIBRARY;font=20;align=center;fg=0xA6B6C8;scrollable=false
+type=button;id=btn_modes;parent=base;x=80%;y=2%;w=17%;h=10%;text=Modes;font=20;bg=0x283748;fg=0xFFFFFF;radius=12;border=0;hidden=true;scrollable=false
+type=canvas;id=photo;parent=base;x=3%;y=14%;w=94%;h=65%;bg=0x080D15;scrollable=false
+type=label;id=lbl_status;parent=base;x=3%;y=80%;w=70%;h=8%;text=Ready;font=20;fg=0xB9C9D9;scrollable=false
+type=label;id=lbl_count;parent=base;x=75%;y=80%;w=22%;h=8%;text=0 / 0;font=20;fg=0xDCE8F5;align=right;scrollable=false
+type=panel;id=gallery_controls;parent=base;x=3%;y=88%;w=94%;h=11%;bg=0x101722;radius=0;border=0;pad=0;scrollable=false
+type=button;id=btn_prev;parent=gallery_controls;x=0%;y=0%;w=20%;h=96%;text=< Prev;font=20;bg=0x283748;fg=0xFFFFFF;radius=10;border=0;scrollable=false
+type=button;id=btn_next;parent=gallery_controls;x=22%;y=0%;w=20%;h=96%;text=Next >;font=20;bg=0x283748;fg=0xFFFFFF;radius=10;border=0;scrollable=false
+type=button;id=btn_slide;parent=gallery_controls;x=44%;y=0%;w=34%;h=96%;text=Slideshow;font=20;bg=theme;fg=0x080D15;radius=10;border=0;scrollable=false
+type=button;id=btn_refresh;parent=gallery_controls;x=80%;y=0%;w=20%;h=96%;text=Refresh;font=20;bg=0x283748;fg=0xFFFFFF;radius=10;border=0;scrollable=false
+type=panel;id=camera_controls;parent=base;x=3%;y=88%;w=94%;h=11%;bg=0x101722;radius=0;border=0;pad=0;hidden=true;scrollable=false
+type=button;id=btn_library;parent=camera_controls;x=0%;y=0%;w=30%;h=96%;text=Library;font=20;bg=0x283748;fg=0xFFFFFF;radius=10;border=0;scrollable=false
+type=button;id=btn_capture;parent=camera_controls;x=34%;y=0%;w=42%;h=96%;text=Take photo;font=20;bg=theme;fg=0x080D15;radius=18;border=0;enabled=false;scrollable=false
+type=button;id=btn_retry;parent=camera_controls;x=80%;y=0%;w=20%;h=96%;text=Retry;font=20;bg=0x283748;fg=0xFFFFFF;radius=10;border=0;hidden=true;scrollable=false
+type=panel;id=chooser;parent=base;x=0%;y=0%;w=100%;h=100%;bg=0x101722;radius=0;border=0;pad=0;hidden=true;scrollable=false
+type=label;id=choose_title;parent=chooser;x=5%;y=7%;w=90%;h=13%;text=Photos;font=40;fg=0xF5F7FA;scrollable=false
+type=label;id=choose_sub;parent=chooser;x=5%;y=22%;w=90%;h=10%;text=Choose how to begin;font=20;fg=0xA6B6C8;scrollable=false
+type=panel;id=library_card;parent=chooser;x=5%;y=37%;w=43%;h=51%;bg=0x1B2939;radius=22;border=0;pad=0;scrollable=false
+type=label;id=choose_library_head;parent=library_card;x=8%;y=10%;w=84%;h=18%;text=01  LIBRARY;font=20;fg=0xA6B6C8;scrollable=false
+type=label;id=choose_library_title;parent=library_card;x=8%;y=31%;w=84%;h=23%;text=Photo library;font=24;fg=0xFFFFFF;scrollable=false
+type=button;id=btn_choose_library;parent=library_card;x=8%;y=66%;w=84%;h=25%;text=Browse photos >;font=20;bg=theme;fg=0x080D15;radius=12;border=0;scrollable=false
+type=panel;id=camera_card;parent=chooser;x=52%;y=37%;w=43%;h=51%;bg=0x1B2939;radius=22;border=0;pad=0;scrollable=false
+type=label;id=choose_camera_head;parent=camera_card;x=8%;y=10%;w=84%;h=18%;text=02  CAMERA;font=20;fg=0xA6B6C8;scrollable=false
+type=label;id=choose_camera_title;parent=camera_card;x=8%;y=31%;w=84%;h=23%;text=Live camera;font=24;fg=0xFFFFFF;scrollable=false
+type=button;id=btn_choose_camera;parent=camera_card;x=8%;y=66%;w=84%;h=25%;text=Open camera >;font=20;bg=theme;fg=0x080D15;radius=12;border=0;scrollable=false
