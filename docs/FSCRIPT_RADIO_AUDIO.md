@@ -1,23 +1,10 @@
-> Alle Paketpfade und Befehle beziehen sich auf den Projektordner `fOS4.1.0`, sofern kein anderes Arbeitsverzeichnis genannt ist.
+# Radio · Musik und Webradio
 
-# fOS 4.1.0 – Radio als fScript-App / allgemeine Audio- und UI-APIs
+Die [Radio-App 2.0.0](../apps/radio/2.0.0/radio) benötigt mindestens fOS 4.1.0. Auf fOS 4.2.0 installierst du sie im **App Store** oder kopierst den inneren Ordner `radio` nach `/apps/radio`. Das Paket enthält die kompilierte `main.fapp`, den Quelltext und das Layout.
 
-Die App setzt fOS **4.1.0** voraus (`min_fos=4.1.0`, auch im fAPP-Header).
-Die App liegt unter `apps/radio/` und ist eine echte `type=ui`-fApp:
-`layout.ui` baut die Widgets, `main.fscript` enthält die Bedienlogik und
-`main.fapp` ist bereits kompiliert. Sie ruft keinen nativen Radio-Renderer auf.
-Seit der Bereinigung von fOS 4.2.0 gibt es keine zusätzliche fest eingebaute Radio-App mehr.
+<p align="center"><img src="images/web-radio.jpg" width="600" alt="Web Radio mit Senderauswahl und Wiedergabereglern neben dem Reiter File Player"></p>
 
-## Installation
-
-1. Die Firmware aus diesem Projekt mit den bisherigen Board-/Bibliothekseinstellungen
-   neu kompilieren und auf das jeweilige Board flashen. Nur das Kopieren der App reicht
-   nicht: ältere Firmware kennt die neuen APIs bzw. Bytecode 1.8 noch nicht.
-2. Den kompletten Ordner `apps/radio` nach `/apps/radio` auf die SD kopieren.
-3. Den Launcher neu laden bzw. fOS neu starten und die App **Radio** öffnen.
-   Der frühere native Eintrag `radio_demo` ist nicht mehr im Paket.
-
-Die gemeinsam genutzten Datenpfade bleiben exakt gleich:
+## Dateien vorbereiten
 
 | Inhalt | SD-Pfad |
 | --- | --- |
@@ -30,7 +17,7 @@ Beispieldateien ersetzen. Die App benötigt ausschließlich Lesezugriff auf `/mu
 Sie schreibt keine Einstellungen in die gemeinsamen Datenverzeichnisse.
 `/system` bleibt wie bei allen fApps geschützt.
 
-Senderformat, unverändert zur eingebauten App:
+Verwende pro Zeile einen Namen und eine Stream-URL. Die folgenden Adressen sind Platzhalter.
 
 ```text
 MDR Sachsen|https://dein-bisheriger-stream
@@ -120,17 +107,17 @@ sind weiterhin ladbar; Compiler 0.14.0 erzeugt Bytecode 1.8 mit Mindest-Firmware
 
 ## Selbst kompilieren / am PC prüfen
 
-Im Verzeichnis `fScript_Development_Environment/fosc`:
+Baue [fosc und fosrun](FOSC_FOSRUN.md) und führe diese Befehle im Compilerordner aus. Ersetze den Pfad hinter `--sd-root` durch dein lokales SD-Verzeichnis.
 
 ```bash
 make
-build/fosc build "../../fOS4.0/example app/apps/radio/main.fscript" \
-  --ui "../../fOS4.0/example app/apps/radio/layout.ui" \
-  -o "../../fOS4.0/example app/apps/radio/main.fapp"
-build/fosc verify "../../fOS4.0/example app/apps/radio/main.fapp"
-build/fosrun "../../fOS4.0/example app/apps/radio/main.fapp" \
-  --ui "../../fOS4.0/example app/apps/radio/layout.ui" \
-  --sd-root "../../fOS4.0/example app" --serve --open
+build/fosc build "../../apps/radio/2.0.0/radio/main.fscript" \
+  --ui "../../apps/radio/2.0.0/radio/layout.ui" \
+  -o build/radio.fapp
+build/fosc verify build/radio.fapp
+build/fosrun build/radio.fapp \
+  --ui "../../apps/radio/2.0.0/radio/layout.ui" \
+  --sd-root "/Pfad/zum/SD-Abbild" --serve --open
 ```
 
 `--sd-root` bindet einen lokalen SD-Abbild-Ordner für Musiklisten und

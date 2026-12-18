@@ -15,7 +15,7 @@ Beispiel auf der SD-Karte:
 ```
 
 Eine fScript-App kann mit den vorhandenen Dateibefehlen und den passenden
-`fs.read`-/`fs.write`-Rechten relative Pfade wie `appdata/settings.json` verwenden.
+`storage.read`-/`storage.write`-Rechten relative Pfade wie `appdata/settings.json` verwenden.
 Die bisherigen Manifest- und Ordnerrechte gelten weiterhin.
 Ein separater Ordner `/appdata` direkt auf der SD-Karte wird vom AppStore
 ebenfalls nicht angefasst, da App-Installationen nur in `/apps` stattfinden.
@@ -160,6 +160,6 @@ und andere bestehende fOS-Funktionen verwenden ihren bisherigen Code.
 
 Weiterführend: [fScript-Handbuch](FSCRIPT_FOSC_VM_HANDBUCH_DE.md).
 
-### Photos and device/image APIs
+## Fotomediathek
 
-Photos 1.0.0 adds a shared photo library and slideshow, with a Waveshare-only native CSI camera mode. See [Photos, permissions, API reference and validation](PHOTOS.md). Firmware rebuild required.
+Die [Photos-App](PHOTOS.md) nutzt `storage.read` und `storage.write` für den eigenen Ordner `appdata`. Der Kameraaufruf auf dem Waveshare benötigt zusätzlich `camera`.

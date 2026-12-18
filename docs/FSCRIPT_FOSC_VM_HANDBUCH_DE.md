@@ -1,12 +1,8 @@
-> Abgleich mit dem Quellcode: 2026-10-21. Paketstand: fOS 4.1.0, fosc 0.14.0, Bytecode 1.8. Relative Größen stehen in [UI_LAYOUTS.md](UI_LAYOUTS.md); gemeinsame Ordnerrechte in [APP_RUNTIME.md](APP_RUNTIME.md).
-
 # fScript-, fosc- und VM-Handbuch
 
-Stand: fOS 4.1.0, fScript 1.0.0, fosc 0.14.0, fosrun 0.2.1, fAPP 1.0, Bytecode 1.8
+Grundlagen für fOS 4.1 mit [Erweiterungen in fOS 4.2.0](RELEASE_NOTES_4.2.0.md). Siehe auch [Layouts](UI_LAYOUTS.md), [App-Rechte](APP_RUNTIME.md) und [Fotos und Kamera](PHOTOS.md).
 
-Dieses Handbuch beschreibt den vollständigen derzeit implementierten Umfang
-von fScript, dem PC-Compiler `fosc` und der fAPP-VM in fOS. Es ist zugleich
-Sprachreferenz, Bauanleitung und technische Laufzeitdokumentation.
+fScript 1.0.0 · fosc 0.14.0 · fAPP 1.0 · Bytecode 1.8
 
 ## 1. Überblick
 
@@ -44,7 +40,7 @@ xcode-select --install
 Danach in den Compilerordner wechseln:
 
 ```bash
-cd ~/Downloads/fOS4.1.0/fScript_Development_Environment/fosc
+cd ~/Downloads/fOS/fScript_Development_Environment/fosc
 ```
 
 Liegt der entpackte Ordner woanders, den Pfad entsprechend anpassen. Ein Ordner
@@ -52,9 +48,11 @@ kann nach `cd ` auch aus dem Finder in das Terminal gezogen werden.
 
 ### 2.2 Compiler bauen und testen
 
+Beim ersten Build aus dem GitHub-Repository zuerst den [lokalen Verweis auf die P4-Quellen anlegen](FOSC_FOSRUN.md#build-and-test).
+
 ```bash
 make
-make test
+make fosrun_smoke_test
 ./build/fosc --version
 ```
 
@@ -839,7 +837,7 @@ prüfen, ob `http_get` oder ein UI-Zugriff tatsächlich kompiliert wurde.
 
 ```bash
 make             # fosc und fosrun bauen
-make test        # alle Host- und Runtime-Regressionstests
+make fosrun_smoke_test  # Zähler-Demo ausführen
 make clean       # Build-Ordner entfernen
 ```
 
@@ -1238,9 +1236,9 @@ abgeglichen. Weitere Anleitungen stehen im [Dokumentationsindex](INDEX.md).
 
 - [Compiler-API-IDs und Signaturen](../fScript_Development_Environment/fosc/bytecode/Bytecode.cpp)
 - [Semantische UI-Prüfungen](../fScript_Development_Environment/fosc/semantic/SemanticAnalyzer.cpp)
-- [Runtime-Grenzen und Queue](../fOS_Waveshare_P4/src/fapp/FAppRuntime.h)
-- [UI-Adapter](../fOS_Waveshare_P4/src/fapp/LvglFAppUiApi.cpp)
-- [Ordnerrechte](../fOS_Waveshare_P4/src/fapp/FAppStoragePolicy.h)
+- [Runtime-Grenzen und Queue](../Waveshare_7%22_esp32p4/fOS4.x/src/fapp/FAppRuntime.h)
+- [UI-Adapter](../Waveshare_7%22_esp32p4/fOS4.x/src/fapp/LvglFAppUiApi.cpp)
+- [Ordnerrechte](../Waveshare_7%22_esp32p4/fOS4.x/src/fapp/FAppStoragePolicy.h)
 - [Kopierbares Zähler-Beispiel](examples/counter/main.fscript)
 
 CrowPanel verwendet dieselbe fScript-API mit LVGL 8 statt LVGL 9.

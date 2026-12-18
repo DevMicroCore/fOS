@@ -1,9 +1,32 @@
-# SD-Karte und Konfiguration
+# microSD and settings
 
-Pfade beziehen sich auf die SD-Karte oder den Projekt-Hauptordner.
-Für die Board-Auswahl gelten [CROWPANEL.md](CROWPANEL.md) und [WAVESHARE.md](WAVESHARE.md).
+Open the gear icon on the home screen. **Settings** shows your model and firmware version, plus shortcuts to network, display, time, storage, apps and updates.
 
-# SD Card Setup
+| Settings | Storage |
+| --- | --- |
+| ![Settings on the ESP32-P4 showing fOS 4.2.0 with the chip ID redacted](images/settings.jpg) | ![Storage browser showing SD folders and available capacity](images/storage.jpg) |
+| Use **Updater** for [firmware](FIRMWARE_RECOVERY.md) or **App Store** for [apps](APPS.md). | Open a folder to browse it. Check the selection before confirming **Delete**. |
+
+## Display themes
+
+Open **Settings → Display**, adjust **Brightness**, pick a theme from the dropdown and tap **Save**. The three photos show the same home screen with different accent colors. The golden yellow tiles correspond to **Orange Theme** in the menu.
+
+| [![Home screen with blue tiles](images/home-blue.jpg)](images/home-blue.jpg) | [![Home screen with golden yellow tiles](images/home-yellow.jpg)](images/home-yellow.jpg) | [![Home screen with green tiles](images/home-green.jpg)](images/home-green.jpg) |
+| :---: | :---: | :---: |
+| **Blue Theme** | **Orange Theme** | **Green Theme** |
+
+| Display | Time Zone |
+| --- | --- |
+| ![Brightness slider and theme selector with Green Theme selected](images/display-settings.jpg) | ![Time Zone list with UTC selected and Europe/Berlin available](images/time-zone.jpg) |
+| fOS saves the theme and brightness on the card. | Choose your region and tap **Save**. Europe/Berlin follows local daylight saving time. |
+
+## Connections
+
+Open **Settings → Connections**. Enable **WiFi**, select a network, enter its password and tap **Save**. Wi-Fi provides time synchronization and access to online services.
+
+<p align="center"><img src="images/connections-settings.jpg" width="560" alt="Waveshare connection settings showing Wi-Fi, keyboard and USB storage"></p>
+
+The keyboard and USB storage switches are specific to [Waveshare](WAVESHARE.md#external-usb-keyboard). While a computer owns the SD card, local file access pauses. Eject the drive on the computer before returning it to fOS.
 
 ## Required format
 
@@ -12,9 +35,9 @@ Für die Board-Auswahl gelten [CROWPANEL.md](CROWPANEL.md) und [WAVESHARE.md](WA
 
 Avoid exFAT and NTFS.
 
-The firmware automatically creates missing system folders during startup.
+fOS creates missing system folders at startup. Create user folders as needed.
 
-Required folders:
+### Folders for apps and user files
 
 ```
 /apps
@@ -42,12 +65,13 @@ SomaFM Groove Salad|http://ice1.somafm.com/groovesalad-128-mp3
 ByteFM|https://stream.byte.fm/stream/bytefm_www
 ```
 
-Optional system files:
+### Settings and temporary updates managed by fOS
 
 ```
 /system/wifi/wlans.txt
 /system/timezone/timezone.txt
 /system/display/brightness.txt
+/system/display/theme.txt
 /system/email/login.txt
 /system/update/update.bin
 /system/update/recovery.bin
@@ -55,10 +79,9 @@ Optional system files:
 
 ---
 
-# Email Setup
+## Email setup
 
-The Email application creates `/apps/email`, `/email/inbox`,
-`/email/outgoing`, and `/system/email` automatically when needed.
+E-Mail is built in. It uses `/email/inbox`, `/email/outgoing` and `/system/email`.
 
 Create the following account file on the SD card:
 
@@ -122,7 +145,7 @@ Important notes:
 
 ---
 
-# SD App Format
+## SD app format
 
 Each application is stored inside:
 
@@ -156,7 +179,7 @@ manifest fields and permissions.
 
 ---
 
-# layout.ui
+## layout.ui
 
 Example:
 
@@ -179,17 +202,7 @@ fg=contrast
 
 If `bg` is omitted for `button`, `panel`, `textarea`, `switch`, or `checkbox`, the default background stays black (`0x000000`).
 
-Supported elements:
-
-* label
-* button
-* textarea
-* switch
-* checkbox
-* panel
-* roller
-* dropdown
-* keyboard
+See [the layout reference](UI_LAYOUTS.md) and [fScript manual](FSCRIPT_FOSC_VM_MANUAL_EN.md) for supported widgets, including calendars, canvases and tabs.
 
 Additional optional fields include `font=20|24|40`, `align=left|center|right`,
 `hidden=true`, `radius=`, `border=`, `placeholder=`, `parent=` and `target=`.
@@ -206,93 +219,19 @@ elements and consume no registry entry.
 
 ---
 
-# Included Screens / Features
-
-* Home
-* Settings
-
-  * Wi-Fi
-    * Enable / Disable Wi-Fi
-    * Scan for nearby networks
-    * Select network from dropdown
-    * Password entry
-  * Timezone
-  * System Information
-* Storage Manager
-
-  * folder navigation
-  * delete confirmation before removing files
-* Text Editor
-
-  * create
-  * edit
-  * overwrite existing files
-* App Launcher (`AppL1`–`AppL6`)
-* App Content runtime
-
-Included applications:
-
-* Calculator
-* Radio
-* Clock
-
-  * digital clock
-  * integrated countdown timer
-* Weather
-* Email
-
-  * IMAP or POP3 inbox reception
-  * SMTP sending over direct SSL/TLS
-  * separate Inbox and Outgoing lists
-  * local SD cache for received and sent messages
-  * MIME body decoding
-  * touch-scrollable message view
-  * automatic system-theme integration
-
-Hardware features:
-
-* GPIO38 display control
-* Display backlight control
-* Light Sleep
-* OTA + Recovery
-* Persistent display brightness
-* SD card application system
-
----
-
-# Example Bundle
-
-Included examples:
-
-* hello_fos
-* button_demo
-* ebook_demo
-* ui_demo
-* fscript_calculator
-* clock (fScript, ab fOS 4.2.0, mit /apps/clock/src/timer.mp3)
-* text
-
-Web radio example:
-
-```
-example app/music/webradio/webradio.txt
-```
-
----
-
 # Troubleshooting
 
 ## SD card not detected
 
 * Format as FAT32.
 * Check SD wiring.
-* Verify `SD_CS`.
+* On CrowPanel check `SD_CS`. On Waveshare check SD_MMC and disable USB storage.
 
 ## Apps not visible
 
 * Ensure every app has a valid `app.json`.
 * Store apps inside `/apps`.
-* Maximum of six apps are displayed.
+* The home screen has seven app slots. Use **App Store → Assign Apps** to change them.
 
 ## Audio files missing
 
@@ -348,11 +287,7 @@ embedded mail buffer; plain-text messages and compact HTML messages work best.
 OTA loading runs asynchronously.
 
 OTA and the official App Store use compact index files instead of repeatedly
-listing GitHub directories through the REST API. After changing apps or OTA
-binaries in the repository, run
-`python3 tools/generate_repository_indexes.py /path/to/fOS-repository` and
-commit the generated index files. Built-in indexes
-provide an offline fallback for the release shipped with this source archive.
+listing GitHub directories through the REST API. See [repository indexes](GITHUB.md) for the files used by each board.
 
 Check the Serial Monitor for `[OTA]` messages.
 
@@ -369,4 +304,3 @@ Some CrowPanel revisions reset when waking from Light Sleep.
 Short press remains the recommended and most reliable display-off mode.
 
 ---
-

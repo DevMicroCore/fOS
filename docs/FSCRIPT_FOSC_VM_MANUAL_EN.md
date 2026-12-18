@@ -1,12 +1,8 @@
-> Source audit: 2026-10-21; fOS 4.1.0, fosc 0.14.0, bytecode 1.8.
-
 # fScript, fosc and VM Manual
 
-Applies to: fOS 4.1.0, fScript 1.0.0, fosc 0.14.0, fosrun 0.2.1, fAPP 1.0, bytecode 1.8
+Core reference for fOS 4.1 with the [fOS 4.2.0 additions](RELEASE_NOTES_4.2.0.md). See also [layouts](UI_LAYOUTS.md), [permissions](APP_RUNTIME.md) and [Photos and camera](PHOTOS.md).
 
-This manual documents the complete currently implemented feature set of
-fScript, the `fosc` PC compiler and the fAPP virtual machine in fOS. It serves
-as a language reference, build guide and runtime specification.
+fScript 1.0.0 · fosc 0.14.0 · fAPP 1.0 · bytecode 1.8
 
 ## 1. Overview
 
@@ -44,7 +40,7 @@ xcode-select --install
 Change into the compiler directory:
 
 ```bash
-cd ~/Downloads/fOS4.1.0/fScript_Development_Environment/fosc
+cd ~/Downloads/fOS/fScript_Development_Environment/fosc
 ```
 
 Adjust the path if the archive was extracted elsewhere. After typing `cd `,
@@ -52,9 +48,11 @@ you may also drag the folder from Finder into Terminal.
 
 ### 2.2 Build and test the compiler
 
+For a GitHub checkout, first [link the P4 sources](FOSC_FOSRUN.md#build-and-test) from the repository root.
+
 ```bash
 make
-make test
+make fosrun_smoke_test
 ./build/fosc --version
 ```
 
@@ -843,7 +841,7 @@ UI operation was actually compiled.
 
 ```bash
 make             # build fosc and fosrun
-make test        # run all host and runtime regression tests
+make fosrun_smoke_test  # run the bundled counter demo
 make clean       # remove the build directory
 ```
 
@@ -1238,9 +1236,9 @@ and runtime sources. Further guides: [documentation index](INDEX.md).
 
 - [Compiler API IDs and signatures](../fScript_Development_Environment/fosc/bytecode/Bytecode.cpp)
 - [UI semantic checks](../fScript_Development_Environment/fosc/semantic/SemanticAnalyzer.cpp)
-- [Runtime limits and queue](../fOS_Waveshare_P4/src/fapp/FAppRuntime.h)
-- [UI adapter](../fOS_Waveshare_P4/src/fapp/LvglFAppUiApi.cpp)
-- [Folder policy](../fOS_Waveshare_P4/src/fapp/FAppStoragePolicy.h)
+- [Runtime limits and queue](../Waveshare_7%22_esp32p4/fOS4.x/src/fapp/FAppRuntime.h)
+- [UI adapter](../Waveshare_7%22_esp32p4/fOS4.x/src/fapp/LvglFAppUiApi.cpp)
+- [Folder policy](../Waveshare_7%22_esp32p4/fOS4.x/src/fapp/FAppStoragePolicy.h)
 - [Copyable counter example](examples/counter/main.fscript)
 
 The CrowPanel uses the same script-facing API with LVGL 8 rather than LVGL 9.
@@ -1248,4 +1246,4 @@ The main sketch supplies layout creation and board-specific geometry limits.
 
 ### Photos and device/image APIs
 
-Photos 1.0.0 adds a shared photo library and slideshow, with a Waveshare-only native CSI camera mode. See [Photos, permissions, API reference and validation](PHOTOS.md). Firmware rebuild required.
+Photos 1.0.0 adds a shared photo library and slideshow, with a Waveshare-only native CSI camera mode. See [Photos, permissions, API reference and validation](PHOTOS.md).

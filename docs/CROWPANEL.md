@@ -1,60 +1,28 @@
-# CrowPanel: relative App-Oberflächen, fOS 4.1.0
+# CrowPanel 7″ · ESP32-S3
 
-Die CrowPanel-Firmware ist hier bereits angepasst. Es muss kein Python-Patch
-mehr ausgeführt werden. Die Systemversion bleibt **4.1.0**.
+Das CrowPanel verwendet 800 × 480 Pixel und LVGL 8.3.11. Der Ordnername `fOS4.0` bleibt innerhalb der 4.x-Reihe erhalten. Die [Versionsdatei](../Crowpanel_7%22_esp32s3/fOS4.0/src/core/FOSVersion.h) enthält die tatsächliche Firmwareversion.
 
-## Ursache und Änderung
+**Wenn fOS bereits läuft**, öffne [Settings → Updater](FIRMWARE_RECOVERY.md). Für ein neues Board oder einen eigenen Build folge den nächsten Schritten.
 
-Der vorherige CrowPanel-Loader verwendete `String.toInt()` für x/y/w/h.
-Dadurch wurde beispielsweise `w=85%` als nur 85 Pixel interpretiert. Jetzt
-berechnet der Loader Prozente anhand der tatsächlichen Inhaltsbreite/-höhe des
-Elternelements: 85% ergeben bei 800 Pixeln 680 Pixel und bei 1024 Pixeln 870 Pixel.
-Verschachtelte Panels und Dialoge beziehen sich auf ihre eigene Inhaltsfläche.
-Die bestehenden reinen Pixelangaben bleiben verwendbar. Textfelder,
-Tab-Leisten, Zeichenfläche und Tastatur verwenden die aufgelösten Pixelgrößen.
-Die Radio-App läuft inzwischen als fScript-Anwendung; der native Radio-Renderer wurde in der 4.2.0-Quellfassung entfernt.
+## Erstinstallation mit der Arduino IDE
 
-## Auf dem CrowPanel installieren
+1. Kopiere den vollständigen [Sketchordner fOS4.0](../Crowpanel_7%22_esp32s3/fOS4.0) und öffne darin [fOS4.0.ino](../Crowpanel_7%22_esp32s3/fOS4.0/fOS4.0.ino).
+2. Wähle das passende ESP32-S3-Profil mit **OPI PSRAM** und der Flashgröße deines Boards. Verwende Arduino-ESP32 **3.3.12**, LVGL **8.3.11**, LovyanGFX **1.2.29** und ESP32-audioI2S **3.4.7**. Vergleiche deine LVGL-Konfiguration mit der [Projektvorlage](../Crowpanel_7%22_esp32s3/libraries/lv_conf.h).
+3. Verwende die [partitions.csv des Hauptsketches](../Crowpanel_7%22_esp32s3/fOS4.0/partitions.csv). Sie reserviert `0x2D0000` Byte für fOS und `0x080000` Byte für die Recovery. Die separate Datei `partitions_ota_recovery.csv` hat andere Grenzen.
+4. Kompiliere den Hauptsketch und lade ihn über USB hoch. Lege eine [FAT32-Karte](SD_AND_CONFIGURATION.md) ein und installiere die [erste App](APPS.md).
 
-1. Vom Projekt-Hauptordner aus den ganzen Ordner `fOS4.0` verwenden und darin
-   `fOS4.0.ino` in der Arduino IDE öffnen.
-2. Wie beim bisherigen CrowPanel-Projekt ESP32-S3, ESP32-Core **3.3.12**,
-   **OPI PSRAM**, LVGL **8.3.11**, LovyanGFX **1.2.29** und
-   ESP32-audioI2S **3.4.7** verwenden. Die bisherigen funktionierenden
-   Flash-/Display-Einstellungen sowie die LVGL-Konfiguration beibehalten.
-   LVGL 9.2.2 gehört zum separaten P4-Projekt.
-3. Neu kompilieren und die Firmware per USB auf das CrowPanel laden.
-   Nur die SD-Dateien auszutauschen behebt diesen Loader-Fehler nicht.
-4. Die bereits gelieferten relativen Apps weiterverwenden; identische Kopien
-   liegen hier in `fOS4.0/example app/apps`. Bei Bedarf nur die Dateien der
-   jeweiligen App aktualisieren; eigene `appdata`-Ordner beibehalten.
+## Bedienung und Fehlersuche
 
-Beim Öffnen einer App muss im seriellen Monitor stehen:
+- Ein kurzer Druck auf den Taster an **GPIO38** schaltet die Anzeige aus oder wieder ein. Langes Drücken fordert Light Sleep an. Das Aufwachen hängt von der Boardrevision ab.
+- Die Bildschirmtastatur steht in Textfeldern zur Verfügung. USB-Tastatur, USB-Kartenfreigabe und CSI-Kamera sind Funktionen des [Waveshare-Ports](WAVESHARE.md).
+- Bei Problemen mit dem Download helfen die [App-Store-Diagnosen](CROWPANEL_APPSTORE_HTTPS_411.md). Bei einem unterbrochenen Firmwarewechsel siehe [Recovery](../Crowpanel_7%22_esp32s3/recovery/RECOVERY_FLASHING.md).
+
+## Relative App-Layouts
+
+Die Positions- und Größenangaben in `layout.ui` beziehen sich auf die Inhaltsfläche des Elternelements. Bei 800 Pixeln Inhaltsbreite ergeben `w=85%` genau 680 Pixel. Bei verschachtelten Elementen zählt die innere Fläche des jeweiligen Panels. Beim Start einer App zeigt der serielle Monitor die verwendete Größe an.
 
 ```text
 [FAPP-LAYOUT] Relative units enabled; viewport=800x480
 ```
 
-Damit lässt sich die korrigierte Firmware von älteren Builds mit derselben
-Versionsnummer 4.1.0 unterscheiden. Für das Waveshare bleibt das vorhandene
-P4-Projekt zuständig. Die `layout.ui`-Dateien sind auf beiden Geräten identisch.
-
-Die SquareLine-Dateien, CrowPanel-Pinbelegung und Displaytreiber bleiben
-unverändert. Diese Korrektur erweitert die Auswertung der App-Layouts im Loader.
-
-## Prüfung
-
-Der tatsächliche CrowPanel-Renderer wurde mit echter LVGL 8.3.11 und den neun
-relativen App-Layouts bei 800x480 geprüft: Objektgrenzen, verschachtelte Dialoge,
-Zeichenpuffer, Tastaturgröße und Fokus. Native Radio-Geometrie, alte Pixelangaben
-und ungültige Größenangaben sind ebenfalls geprüft. Die bisherigen Prüfergebnisse sind in [VALIDATION.md](VALIDATION.md) zusammengefasst. Das ersetzt keinen Test am physischen Gerät.
-
-Test wiederholen:
-
-```sh
-python3 tools/tests/crowpanel_relative_layout/build.py --lvgl8 /pfad/zu/lvgl-8.3.11 --build /tmp/fos-crow-layout
-```
-
-Der vollständige Arduino-Build mit den oben genannten Versionen ist erfolgreich.
-Sketch uses 2871471 bytes (17%) of program storage space. Maximum is 16777216 bytes.
-Die Anwendung passt in die mitgelieferte CrowPanel-Hauptpartition (0x2D0000).
+[Layouts für beide Displays](UI_LAYOUTS.md) · [Prüfergebnisse](VALIDATION.md) · [Übersicht](INDEX.md)

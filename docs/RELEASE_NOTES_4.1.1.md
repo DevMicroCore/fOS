@@ -30,19 +30,14 @@ The application version in both `FOSVersion.h` files is now **4.1.1**.
 No changes are needed to the recovery images, flash partition tables,
 fScript bytecode, or existing app manifests (`min_fos: 4.1.0` remains valid).
 
-**Compile both sketches to generate actual 4.1.1 firmware binaries.** The
-precompiled `.bin` files and OTA indexes retained from the uploaded archive
-are older artifacts, not 4.1.1 images. Do not rename them or publish them
-as 4.1.1 without a real rebuild and fresh checksums.
+See [firmware and recovery](FIRMWARE_RECOVERY.md) for the published board indexes.
 
 ## Verification
 
 The existing host AppStore test passed all 17 appdata/install/rollback scenarios,
 including both index-based and GitHub API download paths. Additional static
 checks verify that the Download callback schedules a worker rather than doing
-blocking downloads. No physical-board test or firmware compilation was possible
-in this environment. To confirm hardware behavior, install a rebuilt 4.1.1
-image and download then update an app on both boards, checking serial logs
+blocking downloads. For a hardware check, use a matching 4.1.1 image and download then update an app on both boards, checking serial logs
 for `[APPSTORE] Transfer result=`.
 
 ## Follow-up fix (2026-11-11): Waveshare uninstall and CrowPanel HTTPS diagnosis
@@ -70,10 +65,7 @@ for `[APPSTORE] Transfer result=`.
 The version remains **4.1.1** in both `FOSVersion.h` files. The 17 host-side
 AppStore installation/update/rollback scenarios still pass. Additional static
 checks ensure that Waveshare deletion uses the worker rather than executing
-`removeRecursively` in the LVGL button callback. No on-device build or hardware
-validation has been performed. Older packaged firmware `.bin` files remain
-older binaries; rebuild both board sketches before distributing OTA images.
-
+`removeRecursively` in the LVGL button callback. These host checks do not cover on-device behavior.
 
 ### CrowPanel AppStore HTTPS follow-up (2026-11-11)
 
@@ -87,4 +79,4 @@ Reuses the online/default AppStore catalog from PSRAM (or flash fallback) for in
 - Resolve NTP hosts before initializing SNTP to avoid known DNS-cache
   callback race with HTTPS after Wi-Fi reconnection.
 - Additional pre-task and pre-TLS heap diagnostics. Hardware verification
-  still required; old bundled firmware binaries were not rebuilt.
+  still required for these network conditions.

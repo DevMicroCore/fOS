@@ -1,105 +1,69 @@
-# Apps auf der SD-Karte
+# Apps installieren und verwenden
 
-Den gewünschten Ordner aus `apps` nach `/apps` auf die SD kopieren. Die
-enthaltenen `main.fapp`-Dateien sind fertig kompiliert; ein eigener Build ist
-nur nach Änderungen an `main.fscript` nötig. Eigene `appdata`-Ordner beibehalten.
+Öffne über das Zahnrad auf dem Startbildschirm **Settings → App Store**. Für den Download brauchst du WLAN und eine FAT32-microSD-Karte. E-Mail ist bereits in der Firmware enthalten.
 
-Relative Layouts: [UI_LAYOUTS.md](UI_LAYOUTS.md). Ordnerrechte und Updates:
-[APP_RUNTIME.md](APP_RUNTIME.md). Compiler: [FOSC_FOSRUN.md](FOSC_FOSRUN.md).
-
-| Ordner | Funktion |
+| 1 · App auswählen | 2 · Kachel zuweisen |
 | --- | --- |
-| `fscript_calculator` | Taschenrechner |
-| `fscript_counter` | Zähler |
-| `fscript_drawing` | Zeichnen über Touch |
-| `fscript_weather` | Wetter und Standortsuche; WLAN erforderlich |
-| `clock` | Uhr, Monatskalender, Stoppuhr und Countdown; eigener Alarmton in `src/timer.mp3`, erfordert fOS 4.2.0 |
-| `radio` | fScript-Radio mit lokalen Dateien und Webradio |
-| `text` | Texteditor mit Zugriff auf `/text` |
-| `button_demo`, `hello_fos`, `ui_demo` | UI-Beispiele |
-| weitere Demo-Ordner | UI- und Textbeispiele ohne fest einprogrammierte App-Logik |
+| ![Download-Ansicht mit den installierten und kompatiblen App-Versionen](images/app-store.jpg) | ![Sieben App-Kacheln und das Zahnrad auf dem grünen Startbildschirm](images/home-green.jpg) |
+| Wähle im Reiter **Download** eine kompatible App und tippe auf **Download**. | Unter **Assign Apps** wählst du die App und einen der sieben Plätze. Tippe auf **Confirm**. |
 
-## Native Anwendungen entfernt
+Eine neue App bekommt automatisch einen freien Platz, sofern einer verfügbar ist. Über **Assign Apps** kannst du auch E-Mail wieder auf den Startbildschirm legen.
 
-Die E-Mail-App (`type=email`) bleibt als einzige native Anwendung erhalten.
-Die zuvor fest codierten Calculator-, Radio-, Wetter- und Texteditor-Oberflächen
-sowie die zugehörige Logik und der native Button-Demo-Renderer wurden in
-**beiden** Hauptsketches entfernt. fScript-Laufzeit, AppContent, System-UI,
-AppStore, Dateimanager, Einstellungen, Themen und Audio-/HTTP-APIs bleiben.
-Die nicht mehr lauffähigen Demo-Einträge `calculator_demo`, `radio_demo` und
-`weather_demo` sind nicht mehr Teil der Auslieferung.
+**Deine Daten** bleiben bei einem App-Update in `/apps/<Name>/appdata/` erhalten. **Delete** entfernt den gesamten App-Ordner einschließlich seiner Daten. Sichere eigene Dateien vor dem Löschen. [So funktionieren App-Updates](APP_RUNTIME.md)
 
-Ältere SD-Installationen mit `type=calculator`, `type=radio`, `type=weather`
-oder `type=sd` auf eine entsprechende aktuelle fScript-App umstellen; eigene
-Dateien und `appdata` dabei nicht überschreiben.
+## Installation von der SD-Karte
 
-## Clock (fScript, fOS 4.2.0)
+Kopiere aus dem Repository den **innersten App-Ordner**. Zum Beispiel wird [apps/clock/2.0.0/clock](../apps/clock/2.0.0/clock) auf der Karte zu `/apps/clock/`. Direkt darin müssen `app.json`, `layout.ui`, `main.fapp` und der Unterordner `src` mit dem Alarmton liegen. Starte fOS mit der Karte neu und prüfe die Belegung unter **Assign Apps**.
 
-Die bisher fest einprogrammierte Clock-App wurde vollständig in `apps/clock`
-übertragen. `layout.ui` verwendet prozentuale Positionen und Abmessungen, auch
-innerhalb der Registerkarten und des Timer-Panels, für CrowPanel (800×480) und
-Waveshare (1024×600). Die Schriftgrößen entsprechen den bisherigen LVGL-Fonts;
-Schriftgrößen selbst sind nicht prozentbasiert.
+fOS 4.2.0 benötigt ein gültiges `app.json`. Ältere Pakete mit ausschließlich `app.cfg` erscheinen nicht im Launcher. Übernimm bei manuellen Updates die Programmdateien und behalte deine vorhandenen Benutzerdaten.
 
-Die App umfasst drei Registerkarten: **Current Time** mit Uhrzeit, navigierbarem
-Monatskalender und Markierung des heutigen Tages; **Stopwatch** mit Start/Pause
-und Reset; **Timer** mit Stunden-/Minuten-/Sekunden-Rollern, Start/Stop,
-Reset und Klingelton bei Ablauf. Timer und Stoppuhr nutzen einen monotonen
-Millisekundenzähler und reagieren deshalb nicht auf NTP-Korrekturen.
+| App | Ordner im Repository | Ziel auf der Karte |
+| --- | --- | --- |
+| Calculator | [2.0.1](../apps/calculator/2.0.1/calculator) | `/apps/calculator/` |
+| Clock | [2.0.0](../apps/clock/2.0.0/clock) | `/apps/clock/` |
+| Counter | [1.0.1](../apps/counter/1.0.1/counter) | `/apps/counter/` |
+| Drawing | [1.0.1](../apps/drawing/1.0.1/drawing) | `/apps/drawing/` |
+| Photos | [1.0.0](../apps/photos/1.0.0/photos) | `/apps/photos/` |
+| Radio | [2.0.0](../apps/radio/2.0.0/radio) | `/apps/radio/` |
+| Text | [2.0.0](../apps/text/2.0.0/text) | `/apps/text/` |
+| Weather | [2.0.1](../apps/weather/2.0.1/weather) | `/apps/weather/` |
 
-Der Klingelton gehört ausdrücklich zur App selbst:
+## Clock
 
-```text
-/apps/clock/src/timer.mp3
-```
+**Current Time** zeigt die lokale Uhrzeit und den Monatskalender. Über die Pfeile wechselst du den Monat. Stelle die Zeitzone unter **Settings → Time Zone** ein und verbinde das Gerät für den Zeitabgleich mit WLAN.
 
-Im fScript-Quelltext lautet der Aufruf `audio_play("./src/timer.mp3")`.
-Er benötigt nur die App-Berechtigung `audio`; der Ordner `/system` wird
-nicht verwendet. Zum Ändern des Tons dieselbe Datei in der App ersetzen.
+<p align="center"><img src="images/clock.jpg" width="600" alt="Clock mit Uhrzeit und Monatskalender"></p>
 
-Die App (`app.json`, `layout.ui`, `main.fapp`, `main.fscript` und
-`src/timer.mp3`) als vollständigen Ordner `/apps/clock` auf die SD-Karte
-kopieren. fOS 4.2.0 auf dem jeweiligen Gerät zuvor aus den Quelltexten
-kompilieren und flashen: ältere Firmwares kennen die neuen Befehle nicht.
+| Stopwatch | Timer |
+| --- | --- |
+| ![Stoppuhr mit Reset und Start](images/stopwatch.jpg) | ![Countdown mit Stunden, Minuten und Sekunden](images/timer.jpg) |
+| Starte oder pausiere die Messung mit der rechten Taste. **Reset** setzt sie auf null. | Stelle Stunden, Minuten und Sekunden ein und tippe auf **Start**. Am Ende spielt die App `src/timer.mp3` ab. |
 
-```sh
-./build/fosc check apps/clock/main.fscript --ui apps/clock/layout.ui
-./build/fosc build apps/clock/main.fscript --ui apps/clock/layout.ui -o apps/clock/main.fapp
-./build/fosc verify apps/clock/main.fapp
-./build/fosrun apps/clock/main.fapp --ui apps/clock/layout.ui --size 800x480
-./build/fosrun apps/clock/main.fapp --ui apps/clock/layout.ui --size 1024x600
-```
-
-Die Befehle aus dem Projekt-Hauptordner mit der zuvor gebauten Toolchain
-`fScript_Development_Environment/fosc/build/` ausführen bzw. `./build/` durch
-diesen vollständigen Pfad ersetzen. Die Desktop-Vorschau simuliert das
-LVGL-Layout und den Ton, ist aber kein vollständiger Hardwaretest.
+Stoppuhr und Timer messen die verstrichene Zeit unabhängig von Korrekturen der Systemuhr. Clock 2.0.0 benötigt fOS 4.2.0. Wenn nach dem Umstieg noch eine Kachel auf `clock_demo` verweist, weise ihr **Clock** zu.
 
 ## Taschenrechner und Zeichnen
 
-Der Taschenrechner liegt einschließlich Quellcode und kompiliertem Programm
-unter `apps/fscript_calculator`. Die Zeichen-App nutzt `canvas`,
-`pointer_down`, `pointer_move`, `pointer_up`, `event_x()` und `event_y()`.
-Ihr Zeichenpuffer wird während der laufenden App im PSRAM gehalten.
+Der Taschenrechner funktioniert offline. Die Zeichen-App nutzt eine Touch-Zeichenfläche im PSRAM. Ihr [Quelltext](../apps/drawing/1.0.1/drawing/main.fscript) zeigt, wie fScript auf Berührungen reagiert.
+
+<p align="center"><img src="images/calculator.jpg" width="520" alt="Taschenrechner mit Ergebnisfeld und großen Touch-Tasten"></p>
+
+## Weather
+
+Tippe auf **Search**, gib einen Ort ein, starte die Suche mit dem Häkchen der Tastatur und bestätige den gewünschten Treffer mit **Confirm**. Die Liste unter der aktuellen Temperatur lässt sich durchblättern. Für Standortsuche und Vorhersage ist eine Internetverbindung erforderlich.
+
+<p align="center"><img src="images/weather.jpg" width="600" alt="Wetter für London mit Temperatur, Luftfeuchtigkeit und Vorhersage"></p>
 
 ## Radio
 
-Die fScript-Radio-App liegt unter `apps/radio` und verwendet `type=ui`.
-Datei-Player und Webradio haben getrennte Tabs; Start/Stopp, Lautstärke,
-Unterordnernavigation, Fortschritt und lokales Spulen sind enthalten.
-Der alte native Radio-Eintrag `radio_demo` wurde entfernt. Nur die fScript-Radio-App wird ausgeliefert.
+**File Player** öffnet die lokalen Titel in `/music/files/`. **Web Radio** liest die Sender aus `/music/webradio/webradio.txt`. Trage pro Zeile `Name|URL` ein und öffne die App anschließend erneut. [Bedienung und Audio-API](FSCRIPT_RADIO_AUDIO.md)
 
-| Inhalt | SD-Pfad |
-| --- | --- |
-| Musikdateien und Unterordner | `/music/files` |
-| Senderliste | `/music/webradio/webradio.txt` |
+## Photos
 
-Die Senderliste verwendet pro Zeile `Name|URL`. Vorhandene Musik und
-Senderkonfiguration beim Kopieren der Apps beibehalten. Die Radio-App hat die
-eigene App-Version 2.0.2; das System bleibt fOS 4.1.0.
-[Bedienung und Audio-/UI-APIs](FSCRIPT_RADIO_AUDIO.md).
+Kopiere JPEG- oder BMP-Dateien direkt nach `/apps/photos/appdata/` und tippe in der Mediathek auf **Refresh**. Auf dem CrowPanel öffnet sich die Bibliothek direkt. Am Waveshare wählst du zwischen Bibliothek und CSI-Kamera. [Bildformate und Kamera](PHOTOS.md)
 
 ## Texteditor
+
+<p align="center"><img src="images/text-edit.jpg" width="600" alt="Texteditor mit Bildschirmtastatur und den Tasten zum Öffnen und Speichern"></p>
 
 - `Open New File` leert den Editor und behält den bisherigen Dateinamen.
 - `Save as . . .` öffnet Dateinamenfeld und Tastatur. Eine fehlende `.txt`-Endung
@@ -120,18 +84,6 @@ Textarea-Dateimethoden laden bis 4000 Byte; größere Texte werden mit
 `[Datei gekuerzt]` markiert. Verzeichnislisten können bis zu 16384 Byte an
 Optionsnamen aufnehmen und beachten die Manifest-Leserechte.
 
-## Eigene Änderungen kompilieren
+## Eigene Apps
 
-Zuerst fosc wie in [FOSC_FOSRUN.md](FOSC_FOSRUN.md) bauen. Danach beispielsweise
-im Projekt-Hauptordner die Wetter-App neu erzeugen und verifizieren:
-
-```sh
-fScript_Development_Environment/fosc/build/fosc build apps/fscript_weather/main.fscript --ui apps/fscript_weather/layout.ui -o apps/fscript_weather/main.fapp
-fScript_Development_Environment/fosc/build/fosc verify apps/fscript_weather/main.fapp
-```
-
-Die Wetter-App benötigt WLAN für Standortsuche und Wetterdaten.
-
-### Photos and device/image APIs
-
-Photos 1.0.0 adds a shared photo library and slideshow, with a Waveshare-only native CSI camera mode. See [Photos, permissions, API reference and validation](PHOTOS.md). Firmware rebuild required.
+[Compiler und Vorschau](FOSC_FOSRUN.md) · [Layout für beide Displays](UI_LAYOUTS.md) · [Wetter-App bauen](../apps/BAUANLEITUNG.md) · [Zur Dokumentation](INDEX.md)

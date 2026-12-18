@@ -1,89 +1,39 @@
-# Firmware und Recovery
+# fOS 4.2.0 · Firmware und Recovery
 
-**Hinweis für fOS 4.1.1:** Alle bereits im Ordner `firmware/` enthaltenen
-`.bin`-Dateien stammen aus dem hochgeladenen Vorgängerpaket. Sie wurden
-**nicht** mit den 4.1.1-Änderungen neu kompiliert. Beide Hauptsketche aus
-diesem Paket müssen mit der Arduino IDE neu gebaut und als neue `.bin`-Dateien
-exportiert werden, bevor sie als 4.1.1 per OTA bereitgestellt werden. Die
-Recovery-Images und Board-Partitionen bleiben unverändert.
+**Für eine Erstinstallation** folge der Anleitung für [CrowPanel](CROWPANEL.md) oder [Waveshare](WAVESHARE.md). Die OTA-Datei enthält nur die Hauptanwendung. Auf einem leeren Board fehlen noch Bootloader und Partitionstabelle.
 
+## Update auf einem eingerichteten Gerät
 
-Alle Pfade und Befehle in diesem Dokument beziehen sich auf den Projekt-Hauptordner.
-Die Binärdateien sind Einzelkomponenten, keine zusammengeführten Flash-Images.
-Für den ersten Haupt-Sketch-Upload die Arduino IDE verwenden.
+1. Sichere die SD-Karte. Prüfe in **Settings** das Boardmodell und die installierte Version. Beim Waveshare muss die SD-Karte für fOS verfügbar sein. Wirf ein aktives USB-Laufwerk am Computer aus und deaktiviere die USB-Freigabe.
+2. Verbinde das Gerät mit WLAN und öffne **Settings → Updater**. Wähle `fOS4.2.0.bin`.
+3. Tippe auf **Install**. Lass Stromversorgung und SD-Karte bis zum Abschluss der Neustarts angeschlossen.
+4. Öffne wieder **Settings** und kontrolliere unter **Software information** die fOS-Version.
 
-| Board | Hauptanwendung | Recovery | app0 | app1 |
-| --- | --- | --- | --- | --- |
-| CrowPanel ESP32-S3 | `firmware/CrowPanel/fOS4.0.1-CrowPanel.ino.bin` | `firmware/CrowPanel/recovery.ino.bin` | 0x10000 | 0x2E0000 |
-| Waveshare ESP32-P4 | `firmware/fOS_Waveshare_P4.ino.bin` | `firmware/recovery_p4.ino.bin` | 0x10000 | 0x1910000 |
+| Vor dem Start | Nach dem Neustart |
+| --- | --- |
+| ![Updater mit ausgewählter fOS4.2.0.bin und Install-Taste](images/updater.jpg) | ![Waveshare mit ESP32-P4 und fOS 4.2.0, Chip-ID geschwärzt](images/settings.jpg) |
 
-Die Dateien `firmware/bootloader.bin`, `firmware/partitions.bin` und
-`firmware/boot_app0.bin` gehören ausschließlich zum Waveshare-P4.
-Firmware und Recovery verschiedener Boards sind nicht austauschbar.
+## Dateien je Board
 
-## Waveshare
+Beide Hauptanwendungen heißen gleich. Wähle beim manuellen Download das Verzeichnis des richtigen Chips. Die Indizes enthalten Dateinamen und Größen in Byte. Die [SHA-256-Prüfsummen](VALIDATION.md) sind separat aufgeführt.
 
+| Board | Hauptanwendung für app0 | Recovery für app1 |
+| --- | --- | --- |
+| CrowPanel ESP32-S3 | [fOS4.2.0.bin](../Crowpanel_7%22_esp32s3/ota/fOS4.2.0.bin) · [Index](../Crowpanel_7%22_esp32s3/ota/fos-ota.index) | [recovery.ino.bin](../Crowpanel_7%22_esp32s3/update/recovery.ino.bin) · [Index](../Crowpanel_7%22_esp32s3/update/fos-recovery.index) |
+| Waveshare ESP32-P4 | [fOS4.2.0.bin](../Waveshare_7%22_esp32p4/ota/fOS4.2.0.bin) · [Index](../Waveshare_7%22_esp32p4/ota/fos-ota.index) | [recovery.ino.bin](../Waveshare_7%22_esp32p4/update/recovery.ino.bin) · [Index](../Waveshare_7%22_esp32p4/update/fos-recovery.index) |
 
-Built with ESP32 core 3.3.12 for Before v3.00 P4 silicon, 32MB flash and PSRAM.
-These are separate components, not a merged image. The recommended first step
-is uploading the main sketch from Arduino IDE with the settings in ../README.md.
+Der Updater lädt Hauptanwendung und Recovery auf die SD-Karte, prüft die Images und schreibt die Recovery in `app1`. Nach dem Neustart überträgt die Recovery die Hauptanwendung in `app0`. Die Partitionstabelle auf dem Board bleibt dabei erhalten.
 
-Main application-only image offset: 0x10000.
-Optional recovery application-only image offset: 0x1910000.
-Partition table offset: 0x8000. Bootloader offset: 0x2000.
-boot_app0.bin offset: 0xE000 (initial OTA selection; do not rewrite during updates).
+## Partitionen prüfen
 
-Use the included partition table for this port. See WAVESHARE.md for recovery
-installation. `firmware/SHA256SUMS.txt` covers the five .bin files.
+| Tabelle im Repository | app0 · Start / Größe | app1 · Start / Größe |
+| --- | --- | --- |
+| [CrowPanel · Hauptsketch](../Crowpanel_7%22_esp32s3/fOS4.0/partitions.csv) | `0x10000` / `0x2D0000` | `0x2E0000` / `0x080000` |
+| [Waveshare · Hauptsketch](../Waveshare_7%22_esp32p4/fOS4.x/partitions.csv) | `0x10000` / `0xEF0000` | `0xF00000` / `0x100000` |
+| [Waveshare · Recovery-Sketch](../Waveshare_7%22_esp32p4/recovery/partitions.csv) | `0x10000` / `0x1900000` | `0x1910000` / `0x100000` |
 
-This table allocates app0 25 MiB, app1 1 MiB and SPIFFS 5.9375 MiB.
-Upload the main sketch normally when migrating from the previous layout. Do
-not update only partitions.bin via an application OTA update. Reinstall recovery
-at 0x1910000; the old 0xC10000 location is now inside the enlarged main slot.
+> **Achtung beim manuellen Flashen des Waveshare.** Die beiden CSV-Dateien unterscheiden sich. Maßgeblich ist die Partitionstabelle auf dem Gerät. Prüfe dort die tatsächliche Adresse von `app1`. Die jeweils andere Adresse kann innerhalb von `app0` oder SPIFFS liegen. Bei unbekannter Belegung keine Recovery an eine feste Adresse schreiben.
 
-## CrowPanel
+Die normale Upload-Funktion der Arduino IDE ist für den Hauptsketch vorgesehen. Ein gewöhnlicher Upload des Recovery-Sketches kann die Hauptanwendung überschreiben. Für ein bereits in der Recovery festhängendes CrowPanel siehe [Wiederherstellung über USB](../Crowpanel_7%22_esp32s3/recovery/RECOVERY_FLASHING.md).
 
-
-`fOS4.0.1-CrowPanel.ino.bin` ist die frisch gebaute ESP32-S3-Anwendung mit
-Prozent-Layoutunterstützung. Kein komplettes/zusammengeführtes Flash-Image;
-keinen P4-Bootloader verwenden. Am einfachsten den enthaltenen Sketch gemäß
-[CROWPANEL.md](CROWPANEL.md) in der Arduino IDE kompilieren und laden.
-
-Build: ESP32-Core 3.3.12, LVGL 8.3.11, LovyanGFX 1.2.29, AudioI2S 3.4.7,
-4MB Flash, OPI PSRAM, mitgelieferte CrowPanel-Partitionstabelle.
-Das Programm passt in deren 0x2D0000 große Hauptpartition.
-Die beim Build verwendete LVGL-Konfiguration steht nur als Referenz unter
-`../firmware/CrowPanel/lv_conf_build_example.h`. Die bestehende funktionierende
-Konfiguration muss für diese Layoutkorrektur nicht ersetzt werden.
-Kein physischer Hardwaretest durchgeführt.
-
-### CrowPanel-Recovery
-
-
-`recovery.ino.bin` ist das unveränderte Recovery-Anwendungsimage aus dem
-ursprünglich gelieferten CrowPanel-Projekt. Quellcode: `recovery`.
-Es wurde beim Zusammenstellen dieses Pakets nicht neu kompiliert.
-Die CrowPanel-Partitionstabelle legt die Recovery in app1 bei 0x2E0000 ab
-(Slotgröße 0x080000). Diese Datei gehört ausschließlich zum ESP32-S3.
-Die neu kompilierte Hauptanwendung ist `fOS4.0.1-CrowPanel.ino.bin`.
-
-### CrowPanel-Recovery bauen und verteilen
-
-The recovery sketch must be compiled with the same ESP32-S3 board, flash size,
-Arduino-ESP32 Core and partition layout as the main fOS sketch.
-
-For the current project use Arduino-ESP32 Core 3.3.12, export the compiled
-binary from `recovery/recovery.ino`, and publish it as:
-
-`Crowpanel_7"_esp32s3/update/recovery.ino.bin`
-
-Then regenerate and commit the repository indexes:
-
-```sh
-python3 tools/generate_repository_indexes.py /path/to/fOS-repository
-```
-
-The main fOS updater installs this recovery image into `app1`. Do not upload the
-recovery sketch with the normal Arduino Upload button: that would place it in
-the normal application slot instead of the dedicated recovery partition.
-
+[Indizes und Veröffentlichung](GITHUB.md) · [Zur Übersicht](INDEX.md)

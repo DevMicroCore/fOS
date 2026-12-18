@@ -1,18 +1,6 @@
 # Relative App-Oberflächen
 
-Die enthaltenen CrowPanel- und Waveshare-Hauptsketches unterstützen bereits
-Prozentwerte in `layout.ui`. Ein zusätzlicher Patch ist nicht nötig.
-Vor Nutzung der relativen Apps die passende enthaltene Firmware flashen;
-eine ältere Firmware mit derselben Versionsnummer 4.1.0 kann den Loader noch
-nicht enthalten. Die CrowPanel-Firmware meldet beim Öffnen einer App:
-
-```text
-[FAPP-LAYOUT] Relative units enabled; viewport=800x480
-```
-
-Clock, Rechner, Counter, Zeichnen, Wetter, Radio, Text und die UI-Demos verwenden
-auf beiden Displays dieselben Layoutdateien. Schriftgrößen bleiben Pixelgrößen.
-Der alte native Radio-Eintrag `radio_demo` ist ab dieser 4.2.0-Quellfassung entfernt.
+Beide Boards unterstützen prozentuale Positionen und Größen in `layout.ui`. So lässt sich dasselbe [Clock-Layout](../apps/clock/2.0.0/clock/layout.ui) für 800 × 480 und 1024 × 600 verwenden. Schriftgrößen bleiben Pixelwerte.
 
 ## Prozentangaben bearbeiten
 
@@ -34,12 +22,11 @@ type=button;id=example;x=20%;y=15%;w=60%;h=12%;text=Example
 
 ## Vorschau mit fosrun
 
-Die aktualisierte Entwicklungsumgebung liegt im vollständigen Projekt. Dort
-`make` im Ordner fScript_Development_Environment/fosc ausführen. Beispiele:
+Baue zunächst [fosc und fosrun](FOSC_FOSRUN.md). Starte jeweils eine Vorschau im Compilerordner.
 
 ```sh
-./build/fosrun /Pfad/apps/text/main.fapp --ui /Pfad/apps/text/layout.ui --size 800x480 --serve
-./build/fosrun /Pfad/apps/text/main.fapp --ui /Pfad/apps/text/layout.ui --size 1024x600 --serve
+./build/fosrun ../../apps/text/2.0.0/text/main.fapp --ui ../../apps/text/2.0.0/text/layout.ui --size 800x480 --serve
+./build/fosrun ../../apps/text/2.0.0/text/main.fapp --ui ../../apps/text/2.0.0/text/layout.ui --size 1024x600 --serve
 ```
 
 Ohne --size bleiben 800×480 voreingestellt. Die Browser-Vorschau simuliert

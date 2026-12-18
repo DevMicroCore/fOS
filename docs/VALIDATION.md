@@ -1,60 +1,33 @@
-> **USB keyboard source update (02.12.2026):** `tools/tests/p4_usb_keyboard/build.py`
-> passed with the real bundled LVGL and mocked USB/NVS; `p4_lvgl9_host/build.py`,
-> `p4_platform/build.py` and `test_arduino_autoprototypes.py` also passed. No
-> full Arduino/ESP32-P4 build or physical USB keyboard test was possible.
+# fOS 4.2.0 · Prüfsummen und Tests
 
-> **Aktuelle Bereinigung fOS 4.2.0 (15.11.2026):** Die nachfolgend dokumentierten
-> Arduino-Buildgrößen und native Radio-Renderer-Tests stammen aus einem älteren
-> Projektstand. Für die hier enthaltenen bereinigten Sketches wurde noch kein
-> vollständiger Board-Build und kein Hardwaretest durchgeführt. Die aktuellen
-> AppStore-/fScript-Tests und Quelltext-Regressionsprüfungen stehen in
-> `tools/tests/test_native_app_cleanup.py`.
+Am 18. Dezember 2026 wurde der [Repository-Stand deb2e978](https://github.com/DevMicroCore/fOS/tree/deb2e978c94c1de015c6cd609c5671b448841770) vom 16. Dezember 2026 geprüft. Die folgenden Werte gelten für die Dateien dieses Stands. Die Namen der beiden OTA-Dateien sind identisch.
 
-# Build- und Prüfnachweise
+## Firmware
 
-Die Dokumentationsbereinigung ändert weder Firmware-/Compiler-Quellcode noch
-SquareLine-Dateien, App-Logik, Layouts, Partitionstabellen oder Firmware-Images.
-Die Prüfsummen der enthaltenen Binärdateien werden beim Packen kontrolliert.
+| Datei | Byte | SHA-256 |
+| --- | ---: | --- |
+| [S3 · fOS 4.2.0](../Crowpanel_7%22_esp32s3/ota/fOS4.2.0.bin) | 2 838 080 | `5fe6299fd5e5afc59d9c87650dd063d155f6d5fb82513ddf8c9305d6e383c9a4` |
+| [P4 · fOS 4.2.0](../Waveshare_7%22_esp32p4/ota/fOS4.2.0.bin) | 3 909 232 | `63f033977012c76b0c1f3e680fb8c059819488d97721f1960c261c2c5c1e04f8` |
+| [S3 · Recovery](../Crowpanel_7%22_esp32s3/update/recovery.ino.bin) | 431 120 | `7d4946e74e89a2f02cddab0806a75aa098eddad5a693f78dc38bee3be629e429` |
+| [P4 · Recovery](../Waveshare_7%22_esp32p4/update/recovery.ino.bin) | 667 136 | `37f802a7c53d5a431f364a823ae3a54f7ec9c36a956c44d8584007e2f9c5e082` |
 
-## Bisherige Prüfungen dieses Projektstands
+Die Dateigrößen stimmen mit den jeweiligen OTA- und Recovery-Indizes überein. Geprüft wurden auch die Git-Objekt-IDs, das ESP-Image-Kennbyte, die Chipkennung im Header und der angehängte SHA-256-Wert über die Image-Daten. Beide Hauptanwendungen enthalten die Zeichenfolge `4.2.0`.
 
-- CrowPanel-Hauptsketch: vollständiger Arduino-Build mit Core 3.3.12,
-  LVGL 8.3.11, LovyanGFX 1.2.29 und AudioI2S 3.4.7 erfolgreich.
-- Waveshare-Hauptsketch und Recovery: Core 3.3.12, LVGL 9.2.2,
-  Before v3.00, PSRAM und 32 MB Flash erfolgreich gebaut.
-- Tatsächliche LVGL-Renderer mit den relativen Apps geprüft; Objektgrenzen,
-  Dialoge, Tastatur und Zeichenpuffer sowie native Radio-Geometrie abgedeckt.
-- Gemeinsame fosc-/fosrun-Entwicklungsumgebung aus dem Gesamtordner gebaut;
-  Rechner-App-Test `7 + 8 = 15` erfolgreich.
-- Das CrowPanel-Recovery-Image ist der unverändert übernommene ursprüngliche
-  Build und wurde beim Zusammenführen nicht neu kompiliert.
-- Kein physischer Board-Test in dieser Umgebung. P4-Batteriepufferung und
-  Schlaf-/Aufwachverhalten müssen am Gerät geprüft werden.
+Die Tabelle enthält jeweils den Hash der **vollständigen Datei**. Unter macOS lässt er sich im Downloadordner mit `shasum -a 256 fOS4.2.0.bin` ermitteln. Die Indizes selbst listen Namen und Größen.
 
-CrowPanel-Buildausgabe:
+## fScript auf dem Rechner
 
-```text
-Sketch uses 2871471 bytes (17%) of program storage space. Maximum is 16777216 bytes.
-Global variables use 92160 bytes (28%) of dynamic memory, leaving 235520 bytes for local variables. Maximum is 327680 bytes.
-lvgl                  8.3.11  /workspace/scratch/d210890d37f0/crowpanel-build/libraries/lvgl
-LovyanGFX             1.2.29  /workspace/scratch/d210890d37f0/crowpanel-build/libraries/LovyanGFX
-ESP32-audioI2S-master 3.4.7   /workspace/scratch/d210890d37f0/crowpanel-build/libraries/ESP32-audioI2S
-esp32:esp32   3.3.12  /workspace/scratch/d210890d37f0/responsive-build/data/packages/esp32/hardware/esp32/3.3.12
+- [fosc und fosrun](FOSC_FOSRUN.md) aus den Repository-Quellen mit Make und einem C++17-Compiler gebaut. Der Test `make fosrun_smoke_test` lieferte `Count: 1`.
+- `fosc check` mit dem zugehörigen Layout und `fosc verify` mit dem veröffentlichten Bytecode waren für Calculator 2.0.1, Clock 2.0.0, Photos 1.0.0, Radio 2.0.0, Text 2.0.0 und Weather 2.0.1 erfolgreich.
+- Das [Zählerbeispiel](examples/counter) zeigte nach `btn_add.click` in beiden Vorschaugrößen (800 × 480 und 1024 × 600) den Text `Count: 1`.
 
-```
+## Grenzen der Prüfung
 
-## Prüfwerkzeuge
+Diese Prüfungen belegen die Zuordnung der Dateien und die genannten Tests am Rechner. Die Firmware wurde dafür nicht neu kompiliert. Offen bleiben ein vollständiger OTA-Durchlauf an beiden Boards sowie Tests von Kamera, USB und RTC-Batteriepufferung an der jeweiligen Hardware. Vor manuellen Flash-Vorgängen die [abweichenden P4-Tabellen](FIRMWARE_RECOVERY.md#partitionen-prüfen) beachten.
 
-Aus dem Projekt-Hauptordner:
+## Frühere Entwicklungsprüfungen
 
-```sh
-python3 tools/tests/crowpanel_relative_layout/build.py --lvgl8 /pfad/zu/lvgl-8.3.11 --build /tmp/fos-crow-layout
-python3 tools/tests/relative_layout/build.py --lvgl8 /pfad/zu/lvgl-8.3.11 --build /tmp/fos-layout
-python3 tools/tests/test_appstore_appdata.py
-```
-
-Die übrigen Plattformtests stehen unter `tools/tests`. Compiler-/VM-Tests
-werden im Ordner `fScript_Development_Environment/fosc` mit `make test` gestartet.
+Die folgenden Einträge stammen aus früheren Entwicklungsständen. Sie dokumentieren die damals ausgeführten Tests.
 
 ## Handbuch-Abgleich vom 21.10.2026
 
@@ -86,6 +59,3 @@ werden im Ordner `fScript_Development_Environment/fosc` mit `make test` gestarte
   `test_clock_fscript_420.py`, `test_native_app_cleanup.py`,
   `test_crowpanel_ram_tls_fix.py` and `test_fapp_launch_stack.py`: passed.
 - Verified Clock bytecode and executed `fosrun` at 800×480 and 1024×600.
-- No full Arduino/ESP32 firmware compilation or Waveshare hardware test has
-  been completed for this stack-fix package. The original panic PC cannot be
-  symbolized without the matching ELF file.

@@ -24,16 +24,16 @@ This **eliminates a redundant TLS handshake**, but does **not yet guarantee** th
 
 ## Retest
 
-1. Rebuild and flash the CrowPanel sketch `fOS4.0/fOS4.0.ino` with your usual compatible ESP32-S3 + OPI PSRAM settings. Old precompiled `.bin` files are *not* this patch.
+1. Use the [CrowPanel setup guide](CROWPANEL.md) and record the firmware version being tested.
 2. Open AppStore. Check whether the index refresh loads online or falls back to the built-in catalog.
 3. Choose an app and press Download. Inspect these serial log lines:
    - `[APPSTORE] Using PSRAM-cached AppStore index for installation.` or `[APPSTORE] Using built-in AppStore index for installation.`
    - `[APPSTORE] File GET failed ...`, `[APPSTORE] File TLS details ...`, `[APPSTORE] Network check ...` if download continues to fail.
 4. Verify the installed app and its appdata directory; update an app and ensure user data survives.
 
-Only CrowPanel's `AppStoreRuntime.cpp` is modified in this follow-up patch; the existing Waveshare deletion fix remains as shipped in the previous fOS 4.1.1 AppStore fix archive.
+This 4.1.1 diagnostic change concerned CrowPanel’s `AppStoreRuntime.cpp`.
 
-All 17 existing host AppStore install/update/rollback tests and the two-board async static checks passed. These tests do not exercise real ESP32 TLS/SD/Wi-Fi hardware. A firmware compilation and physical-board test were not available in this environment.
+All 17 existing host AppStore install/update/rollback tests and the two-board async static checks passed. These tests do not exercise real ESP32 TLS/SD/Wi-Fi hardware.
 
 ## RAM/TCPIP corrections (11 Nov 2026)
 
@@ -54,6 +54,4 @@ All 17 existing host AppStore install/update/rollback tests and the two-board as
   fix #13092). Timezone settings and DST handling remain unchanged.
 - No workaround bypassing TLS or installing unencrypted HTTP files was added.
 
-**Validation:** source-level/host unit tests only; neither board has been
-flashed or tested with this version in this environment. The included old
-firmware `.bin` files must not be distributed as this version.
+**Validation** covered host diagnostics. Check TLS behavior on a physical board with the network and firmware version under investigation.

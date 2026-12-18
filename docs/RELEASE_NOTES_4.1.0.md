@@ -1,6 +1,6 @@
 # fOS 4.1.0
 
-Aktueller Paketstand für CrowPanel ESP32-S3 (800×480) und Waveshare ESP32-P4
+Versionsrückblick für CrowPanel ESP32-S3 (800×480) und Waveshare ESP32-P4
 (1024×600). Die Systemversion bleibt auf beiden Geräten 4.1.0.
 
 - Gemeinsame fScript-Apps mit relativen Größen; korrigierter CrowPanel-Loader.
@@ -16,6 +16,4 @@ Aktueller Paketstand für CrowPanel ESP32-S3 (800×480) und Waveshare ESP32-P4
 Board-Builds und bisherige Tests: [VALIDATION.md](VALIDATION.md).
 Hardware-Prüfgrenzen für RTC und Schlafbetrieb: [RTC.md](RTC.md).
 
-## Wichtiger Hinweis zu den Firmware-Binaries
-
-Die Firmware-Quelltexte verwenden bereits fOS 4.1.0. Die aus dem ursprünglichen ZIP übernommenen `.bin`-Dateien enthalten jedoch teilweise noch die Versionskennung 4.0.1. Sie wurden in diesem App-/Metadaten-Update **nicht neu kompiliert**. Vor dem Veröffentlichen der Firmware-Downloads beide Hauptanwendungen neu bauen, die Binaries ersetzen und die OTA-Indizes, Build-Metadaten sowie SHA256-Prüfsummen aktualisieren.
+[Aktuelle Firmware und Versionslisten](FIRMWARE_RECOVERY.md)
